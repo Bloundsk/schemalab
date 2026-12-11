@@ -56,7 +56,8 @@ function parser(json: string): { ok: true; valeur: unknown } | { ok: false } {
 
 const chemin = (p: PropertyKey[]) => p.map((x) => (typeof x === 'number' ? `[${x + 1}]` : String(x))).join(' › ')
 
-export function extraireReponse(texte: string): Extraction {
+/** Retrouve le bloc de données dans un texte collé et le valide avec le schéma donné. */
+export function extraireAvec<T>(texte: string, schema: z.ZodType<T>): { ok: true; valeur: T } | { ok: false; erreur: string; details: string[] } {
   if (!texte.trim()) return { ok: false, erreur: 'Rien n’a été collé.', details: [] }
   if (texte.length > TAILLE_MAX_REPONSE) return { ok: false, erreur: 'Le texte collé est beaucoup trop long.', details: [] }
   const blocs = candidats(texte)
@@ -69,12 +70,17 @@ export function extraireReponse(texte: string): Extraction {
     const lu = parser(bloc)
     if (!lu.ok) continue
     illisible = false
-    const verifie = reponseImport.safeParse(lu.valeur)
-    if (verifie.success) return { ok: true, reponse: verifie.data }
+    const verifie = schema.safeParse(lu.valeur)
+    if (verifie.success) return { ok: true, valeur: verifie.data }
     derniere = verifie.error
   }
   if (illisible)
     return { ok: false, erreur: 'Le bloc de données est coupé ou abîmé (la réponse de Claude a peut-être été interrompue). Demandez-lui de continuer, ou de recommencer.', details: [] }
   const details = (derniere?.issues ?? []).slice(0, 8).map((i) => `${chemin(i.path) || 'réponse'} : ${i.message}`)
   return { ok: false, erreur: 'La réponse est lisible, mais elle ne suit pas le format demandé.', details }
+}
+
+export function extraireReponse(texte: string): Extraction {
+  const r = extraireAvec(texte, reponseImport)
+  return r.ok ? { ok: true, reponse: r.valeur } : r
 }

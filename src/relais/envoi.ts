@@ -70,3 +70,20 @@ export async function envoyerParPc(consignes: string, images: ImageColis[]): Pro
   window.open(ADRESSE_CLAUDE, '_blank', 'noopener,noreferrer')
   return { mode: 'pc', copie, telecharge: images.length }
 }
+
+export type ResultatTexte = { mode: 'partage'; copie: boolean } | { mode: 'annule' } | { mode: 'pc'; copie: boolean }
+
+/** Envoie un texte seul (revue d'un schéma) : menu Partager si possible, sinon copie + claude.ai. */
+export async function envoyerTexte(texte: string): Promise<ResultatTexte> {
+  const copie = await copier(texte)
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ text: texte, title: 'Revue de schéma' })
+      return { mode: 'partage', copie }
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return { mode: 'annule' }
+    }
+  }
+  window.open(ADRESSE_CLAUDE, '_blank', 'noopener,noreferrer')
+  return { mode: 'pc', copie }
+}

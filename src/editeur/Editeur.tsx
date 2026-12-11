@@ -9,7 +9,7 @@ import {
   type OnNodesChange,
 } from '@xyflow/react'
 import '@xyflow/react/style.css'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { base, type Projet } from '../lib/db.ts'
 import { garderVersion, modifierProjet } from '../lib/projets.ts'
 import { ouvrirProjet, retourListe } from '../lib/route.ts'
@@ -27,6 +27,9 @@ import { Noeud, type NoeudComposant } from './Noeud.tsx'
 import { Palette } from './Palette.tsx'
 import { interaction, type Sim } from '../simulation/index.ts'
 import { useAnimation } from './useAnimation.ts'
+import { Verification } from './Verification.tsx'
+import { verifier } from '../verification/regles.ts'
+import type { Probleme } from '../verification/types.ts'
 
 interface Props {
   projet: Projet
@@ -54,7 +57,7 @@ interface Animation {
   visite: string | null
 }
 
-function noeudsDe(doc: SchemaDoc, selection: string | null, animation?: Animation): Noeuds {
+function noeudsDe(doc: SchemaDoc, selection: string | null, animation?: Animation, surlignes: string[] = []): Noeuds {
   return [
     ...doc.composants.map((c): NoeudComposant => {
       const { l, h } = mesures(c)
@@ -69,7 +72,7 @@ function noeudsDe(doc: SchemaDoc, selection: string | null, animation?: Animatio
           anim: animation?.sim.composants[c.id],
           agir: animation && interaction(c) ? (phase) => animation.agir(c.id, phase) : undefined,
         },
-        className: `${c.id === selection ? 'choisi' : ''} ${animation?.visite === c.id ? 'visite' : ''}`,
+        className: `${c.id === selection ? 'choisi' : ''} ${animation?.visite === c.id ? 'visite' : ''} ${surlignes.includes(c.id) ? 'surligne' : ''}`,
       }
     }),
     ...doc.annotations.map(
@@ -88,6 +91,10 @@ function Atelier({ projet, projets, etat }: Props) {
   const lecture = projet.droit === 'lecture'
   const [animation, setAnimation] = useState(lecture)
   const [vueProgramme, setVueProgramme] = useState(false)
+  const [verif, setVerif] = useState(false)
+  const [surlignes, setSurlignes] = useState<string[]>([])
+  const [ignores, setIgnores] = useState<Set<string>>(new Set())
+  const [avis, setAvis] = useState<Probleme[]>([])
   // Un projet « Automate » n'a pas de schéma à dessiner : son programme est toujours affiché et simulé.
   const seul = doc.domaine === 'automate'
   const anime = animation || seul
@@ -107,9 +114,23 @@ function Atelier({ projet, projets, etat }: Props) {
 
   const { sim, agir } = anim
   useEffect(
-    () => setNoeuds(noeudsDe(doc, selection, animation ? { sim, agir, visite: etapeVisite } : undefined)),
-    [doc, selection, animation, sim, agir, etapeVisite],
+    () => setNoeuds(noeudsDe(doc, selection, animation ? { sim, agir, visite: etapeVisite } : undefined, surlignes)),
+    [doc, selection, animation, sim, agir, etapeVisite, surlignes],
   )
+
+  // Nombre d'avis à regarder (critiques et avertissements non ignorés), affiché sur le bouton « Vérifier ».
+  const aRegarder = useMemo(
+    () => (animation ? [] : verifier(doc)).filter((p) => p.gravite !== 'conseil' && !ignores.has(p.id)).length + avis.filter((p) => p.gravite !== 'conseil' && !ignores.has(p.id)).length,
+    [doc, animation, ignores, avis],
+  )
+
+  // Un problème choisi : on cadre les éléments concernés.
+  useEffect(() => {
+    const noeudsCibles = surlignes.filter((id) => doc.composants.some((c) => c.id === id)).map((id) => ({ id }))
+    if (!noeudsCibles.length) return
+    const attente = setTimeout(() => void fitView({ nodes: noeudsCibles, padding: 0.8, maxZoom: 1.3, duration: 300 }), 50)
+    return () => clearTimeout(attente)
+  }, [surlignes, doc.composants, fitView])
 
   // Cadrage à l'ouverture, une fois les symboles mesurés.
   useEffect(() => {
@@ -159,7 +180,7 @@ function Atelier({ projet, projets, etat }: Props) {
       targetHandle: l.vers.broche,
       type: 'liaison',
       data: { flux },
-      className: `${l.nature} ${l.id === selection ? 'choisi' : ''} ${flux?.etat === 'repos' ? '' : couleurDe(flux?.teinte ?? null)}`,
+      className: `${l.nature} ${l.id === selection ? 'choisi' : ''} ${surlignes.includes(l.id) ? 'surligne' : ''} ${flux?.etat === 'repos' ? '' : couleurDe(flux?.teinte ?? null)}`,
       interactionWidth: animation ? 0 : 24,
     }
   })
@@ -170,6 +191,8 @@ function Atelier({ projet, projets, etat }: Props) {
     setPalette(false)
     setAPoser(null)
     setVisiteOuverte(false)
+    setVerif(false)
+    setSurlignes([])
   }
 
   const autre = projet.conflitAvec
@@ -206,6 +229,8 @@ function Atelier({ projet, projets, etat }: Props) {
                 setPalette(!palette)
                 setSelection(null)
                 setAPoser(null)
+                setVerif(false)
+                setSurlignes([])
               }}
             >
               + Symbole
@@ -215,6 +240,21 @@ function Atelier({ projet, projets, etat }: Props) {
         {doc.domaine === 'electrique' && (doc.programme || !animation) && (
           <button className={vueProgramme ? '' : 'discret'} aria-pressed={vueProgramme} onClick={() => setVueProgramme(!vueProgramme)}>
             {vueProgramme ? 'Schéma' : 'Programme'}
+          </button>
+        )}
+        {!animation && (
+          <button
+            className={verif ? '' : 'discret'}
+            aria-pressed={verif}
+            onClick={() => {
+              setVerif(!verif)
+              setSurlignes([])
+              setSelection(null)
+              setPalette(false)
+              setAPoser(null)
+            }}
+          >
+            Vérifier{aRegarder > 0 && <span className="pastille" aria-label={`${aRegarder} à regarder`}>{aRegarder}</span>}
           </button>
         )}
         {!seul && !lecture && (
@@ -277,6 +317,8 @@ function Atelier({ projet, projets, etat }: Props) {
             if (noeud.type !== 'composant' || (e.target as HTMLElement).closest('.react-flow__handle')) return
             setSelection(noeud.id)
             setPalette(false)
+            setVerif(false)
+            setSurlignes([])
           }}
           onEdgeClick={(_, liaison) => {
             if (animation) return
@@ -340,7 +382,22 @@ function Atelier({ projet, projets, etat }: Props) {
             }}
           />
         )}
-        {!animation && selection && <Fiche doc={doc} id={selection} modifier={modifier} fermer={() => setSelection(null)} />}
+        {!animation && verif && (
+          <Verification
+            doc={doc}
+            modifier={lecture ? undefined : modifier}
+            ignores={ignores}
+            setIgnores={setIgnores}
+            avis={avis}
+            setAvis={setAvis}
+            surligner={setSurlignes}
+            fermer={() => {
+              setVerif(false)
+              setSurlignes([])
+            }}
+          />
+        )}
+        {!animation && !verif && selection && <Fiche doc={doc} id={selection} modifier={modifier} fermer={() => setSelection(null)} />}
         {!animation && doc.composants.length === 0 && !aPoser && !palette && <p className="vide">Touchez « + Symbole » pour commencer.</p>}
       </div>
     </div>
