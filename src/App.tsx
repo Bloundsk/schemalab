@@ -4,6 +4,7 @@ import { BandeauMiseAJour } from './BandeauMiseAJour.tsx'
 import { Connexion } from './ecrans/Connexion.tsx'
 import { Espace } from './ecrans/Espace.tsx'
 import { Invitation } from './ecrans/Invitation.tsx'
+import { NouveauMotDePasse } from './ecrans/NouveauMotDePasse.tsx'
 import { base, type Moi } from './lib/db.ts'
 import { lireJeton } from './lib/jeton.ts'
 import { supabase } from './lib/supabase.ts'
@@ -27,6 +28,7 @@ export function App() {
     setJeton(null)
   }
 
+  if (moi?.doitChangerMdp && !jeton) return <NouveauMotDePasse />
   if (moi && !jeton) return <Espace key={moi.id} moi={moi} />
 
   return (

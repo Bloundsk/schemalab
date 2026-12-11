@@ -1,13 +1,17 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { exemples } from '../exemples/index.ts'
 import { base, type Moi, type Projet } from '../lib/db.ts'
+import { annuaire, enregistrerNiveau, retirerPartage, type Membre } from '../lib/partage.ts'
 import { creerProjet, exporterProjet, importerProjet, modifierProjet } from '../lib/projets.ts'
 import { ouvrirProjet } from '../lib/route.ts'
 import { fermerSession } from '../lib/session.ts'
 import type { EtatSynchro } from '../lib/useSynchro.ts'
 import { LANGAGES, MODELES, NOMS_LANGAGES, NOMS_MODELES, programmeVide, type Langage, type Modele } from '../model/programme.ts'
 import { NOMS_DOMAINES, schemaVide, type Domaine } from '../model/schemaDoc.ts'
+import { Historique } from './Historique.tsx'
 import { Inviter } from './Inviter.tsx'
+import { Membres } from './Membres.tsx'
+import { Partager } from './Partager.tsx'
 
 const DOMAINES_CREATION: Domaine[] = ['electrique', 'hydraulique', 'electronique', 'automate']
 
@@ -17,11 +21,19 @@ export function Bibliotheque({ moi, projets, etat }: { moi: Moi; projets: Projet
   const [recherche, setRecherche] = useState('')
   const [creation, setCreation] = useState(false)
   const [erreur, setErreur] = useState('')
+  const [membres, setMembres] = useState<Membre[]>([])
+
+  // Les adresses des membres servent à dire « partagé par … ». Sans réseau, on s'en passe.
+  useEffect(() => {
+    if (projets.some((p) => p.proprietaire !== moi.id)) annuaire().then(setMembres, () => undefined)
+  }, [projets.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtre = sansAccents(recherche)
-  const visibles = projets.filter((p) => sansAccents(`${p.nom} ${p.machine} ${NOMS_DOMAINES[p.doc.domaine]}`).includes(filtre))
+  const miens = projets.filter((p) => p.proprietaire === moi.id)
+  const recus = projets.filter((p) => p.proprietaire !== moi.id)
+  const visibles = miens.filter((p) => sansAccents(`${p.nom} ${p.machine} ${NOMS_DOMAINES[p.doc.domaine]}`).includes(filtre))
   const enConflit = new Set(projets.flatMap((p) => (p.conflitAvec ? [p.id, p.conflitAvec] : [])))
-  const machines = [...new Set(visibles.map((p) => p.machine))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const recusVisibles = recus.filter((p) => sansAccents(`${p.nom} ${p.machine} ${NOMS_DOMAINES[p.doc.domaine]}`).includes(filtre))
 
   async function importer(e: ChangeEvent<HTMLInputElement>) {
     const fichier = e.target.files?.[0]
@@ -61,27 +73,16 @@ export function Bibliotheque({ moi, projets, etat }: { moi: Moi; projets: Projet
         ) : (
           <input type="search" aria-label="Rechercher un projet" placeholder="Rechercher" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
         )}
-        {projets.length > 0 && visibles.length === 0 && <p className="aide">Aucun projet ne correspond.</p>}
-        {machines.map((machine) => (
-          <div key={machine} className="machine">
-            <h3>{machine || 'Sans machine'}</h3>
-            {(Object.keys(NOMS_DOMAINES) as Domaine[]).map((domaine) => {
-              const liste = visibles.filter((p) => p.machine === machine && p.doc.domaine === domaine)
-              if (liste.length === 0) return null
-              return (
-                <div key={domaine}>
-                  <h4>{NOMS_DOMAINES[domaine]}</h4>
-                  {liste
-                    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
-                    .map((p) => (
-                      <Ligne key={p.id} projet={p} conflit={enConflit.has(p.id)} />
-                    ))}
-                </div>
-              )
-            })}
-          </div>
-        ))}
+        {projets.length > 0 && visibles.length + recusVisibles.length === 0 && <p className="aide">Aucun projet ne correspond.</p>}
+        <Groupes liste={visibles} moi={moi} membres={membres} enConflit={enConflit} />
       </section>
+
+      {recus.length > 0 && (
+        <section className="carte">
+          <h2>Partagés avec moi</h2>
+          <Groupes liste={recusVisibles} moi={moi} membres={membres} enConflit={enConflit} />
+        </section>
+      )}
 
       <section className="carte">
         <h2>Exemples</h2>
@@ -95,6 +96,8 @@ export function Bibliotheque({ moi, projets, etat }: { moi: Moi; projets: Projet
       </section>
 
       {moi.role === 'admin' && <Inviter />}
+      {moi.role === 'admin' && <Membres moi={moi} />}
+      <Reglages moi={moi} />
       <p className="aide">Connecté : {moi.email}</p>
       <button className="discret" onClick={() => void fermerSession()}>Se déconnecter</button>
     </>
@@ -175,11 +178,71 @@ function Nouveau({ moi, machines }: { moi: Moi; machines: string[] }) {
   )
 }
 
-function Ligne({ projet, conflit }: { projet: Projet; conflit: boolean }) {
+function Groupes({ liste, moi, membres, enConflit }: { liste: Projet[]; moi: Moi; membres: Membre[]; enConflit: Set<string> }) {
+  const machines = [...new Set(liste.map((p) => p.machine))].sort((a, b) => a.localeCompare(b, 'fr'))
+  return (
+    <>
+      {machines.map((machine) => (
+        <div key={machine} className="machine">
+          <h3>{machine || 'Sans machine'}</h3>
+          {(Object.keys(NOMS_DOMAINES) as Domaine[]).map((domaine) => {
+            const sousListe = liste.filter((p) => p.machine === machine && p.doc.domaine === domaine)
+            if (sousListe.length === 0) return null
+            return (
+              <div key={domaine}>
+                <h4>{NOMS_DOMAINES[domaine]}</h4>
+                {sousListe
+                  .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+                  .map((p) => (
+                    <Ligne key={p.id} projet={p} moi={moi} membres={membres} conflit={enConflit.has(p.id)} />
+                  ))}
+              </div>
+            )
+          })}
+        </div>
+      ))}
+    </>
+  )
+}
+
+function Reglages({ moi }: { moi: Moi }) {
+  const [erreur, setErreur] = useState('')
+  const niveau = moi.niveau ?? 'decouverte'
+  async function choisir(n: 'decouverte' | 'pro') {
+    setErreur('')
+    try {
+      await enregistrerNiveau(n)
+    } catch {
+      setErreur('Le niveau est noté sur cet appareil ; il sera envoyé au serveur plus tard.')
+    }
+  }
+  return (
+    <section className="carte">
+      <h2>Réglages</h2>
+      <fieldset className="niveau">
+        <legend>Mon niveau</legend>
+        <label>
+          <input type="radio" name="niveau" checked={niveau === 'decouverte'} onChange={() => void choisir('decouverte')} /> Découverte : explications simples, et une personne habilitée pour toute intervention
+        </label>
+        <label>
+          <input type="radio" name="niveau" checked={niveau === 'pro'} onChange={() => void choisir('pro')} /> Pro : vocabulaire de métier et rapports d’intervention
+        </label>
+      </fieldset>
+      {erreur && <p className="aide">{erreur}</p>}
+    </section>
+  )
+}
+
+function Ligne({ projet, moi, membres, conflit }: { projet: Projet; moi: Moi; membres: Membre[]; conflit: boolean }) {
   const [menu, setMenu] = useState(false)
   const [edition, setEdition] = useState(false)
+  const [panneau, setPanneau] = useState<'partage' | 'historique' | null>(null)
+  const [erreur, setErreur] = useState('')
   const [nom, setNom] = useState(projet.nom)
   const [machine, setMachine] = useState(projet.machine)
+  const proprietaire = projet.proprietaire === moi.id
+  const peutModifier = proprietaire || projet.droit === 'ecriture'
+  const de = membres.find((m) => m.id === projet.proprietaire)?.email ?? 'un autre membre'
 
   function exporter() {
     const adresse = URL.createObjectURL(new Blob([exporterProjet(projet)], { type: 'application/json' }))
@@ -199,25 +262,46 @@ function Ligne({ projet, conflit }: { projet: Projet; conflit: boolean }) {
   }
 
   function supprimer() {
-    if (confirm(`Supprimer « ${projet.nom} » sur tous vos appareils ?`))
+    if (confirm(`Supprimer « ${projet.nom} » sur tous vos appareils ? Les membres avec qui il est partagé le perdront aussi.`))
       void modifierProjet(base, projet.id, { supprime: true, conflitAvec: null })
   }
+
+  async function quitter() {
+    const perte = projet.enAttente ? ' Vos modifications pas encore envoyées seront perdues.' : ''
+    if (!confirm(`Ne plus voir « ${projet.nom} » ? Le projet reste chez ${de}.${perte}`)) return
+    try {
+      await retirerPartage(projet.id, moi.id)
+      await base.projets.delete(projet.id)
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'Impossible de quitter ce partage.')
+    }
+  }
+
+  const etat = conflit ? 'conflit' : projet.enAttente ? 'en attente d’envoi' : 'à jour'
+  const detail = proprietaire ? etat : `${etat} · de ${de} · ${projet.droit === 'ecriture' ? 'modification' : 'lecture seule'}`
 
   return (
     <div className="projet">
       <button className="discret gauche" onClick={() => ouvrirProjet(projet.id)}>
         <strong>{projet.nom}</strong>
-        <span className={conflit ? 'conflit' : 'aide'}>{conflit ? 'conflit' : projet.enAttente ? 'en attente d’envoi' : 'à jour'}</span>
+        <span className={conflit ? 'conflit' : 'aide'}>{detail}</span>
       </button>
       <button className="discret" aria-label={`Actions pour ${projet.nom}`} aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
       {menu && (
         <div className="actions">
-          <button className="discret" onClick={() => setEdition(!edition)}>Renommer</button>
+          {peutModifier && <button className="discret" onClick={() => setEdition(!edition)}>Renommer</button>}
           <button className="discret" onClick={exporter}>Exporter</button>
-          <button className="discret danger" onClick={supprimer}>Supprimer</button>
+          {proprietaire && <button className="discret" onClick={() => setPanneau(panneau === 'partage' ? null : 'partage')}>Partager</button>}
+          <button className="discret" onClick={() => setPanneau(panneau === 'historique' ? null : 'historique')}>Historique</button>
+          {proprietaire ? (
+            <button className="discret danger" onClick={supprimer}>Supprimer</button>
+          ) : (
+            <button className="discret danger" onClick={() => void quitter()}>Ne plus voir ce projet</button>
+          )}
         </div>
       )}
-      {menu && edition && (
+      {erreur && <p className="erreur" role="alert">{erreur}</p>}
+      {menu && edition && peutModifier && (
         <form className="renommer" onSubmit={(e) => void enregistrer(e)}>
           <label>
             Nom
@@ -230,6 +314,8 @@ function Ligne({ projet, conflit }: { projet: Projet; conflit: boolean }) {
           <button>Enregistrer</button>
         </form>
       )}
+      {menu && panneau === 'partage' && proprietaire && <Partager projet={projet} moi={moi} fermer={() => setPanneau(null)} />}
+      {menu && panneau === 'historique' && <Historique projet={projet} moi={moi} fermer={() => setPanneau(null)} />}
     </div>
   )
 }

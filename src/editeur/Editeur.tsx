@@ -84,7 +84,9 @@ function Atelier({ projet, projets, etat }: Props) {
   const [selection, setSelection] = useState<string | null>(null)
   const [palette, setPalette] = useState(false)
   const [aPoser, setAPoser] = useState<string | null>(null)
-  const [animation, setAnimation] = useState(false)
+  // Projet partagé en lecture seule : on peut l'animer et le simuler, pas le modifier.
+  const lecture = projet.droit === 'lecture'
+  const [animation, setAnimation] = useState(lecture)
   const [vueProgramme, setVueProgramme] = useState(false)
   // Un projet « Automate » n'a pas de schéma à dessiner : son programme est toujours affiché et simulé.
   const seul = doc.domaine === 'automate'
@@ -116,7 +118,7 @@ function Atelier({ projet, projets, etat }: Props) {
     return () => clearTimeout(attente)
   }, [fitView, projet.doc.composants.length])
 
-  const modifier = useCallback((suivant: SchemaDoc) => setHistorique((h) => appliquer(h, suivant)), [])
+  const modifier = useCallback((suivant: SchemaDoc) => (lecture ? undefined : setHistorique((h) => appliquer(h, suivant))), [lecture])
 
   useEffect(() => {
     function clavier(e: KeyboardEvent) {
@@ -215,12 +217,13 @@ function Atelier({ projet, projets, etat }: Props) {
             {vueProgramme ? 'Schéma' : 'Programme'}
           </button>
         )}
-        {!seul && (
+        {!seul && !lecture && (
           <button className={animation ? 'discret' : ''} aria-pressed={animation} onClick={() => changerMode(!animation)}>
             {animation ? 'Dessiner' : 'Animer'}
           </button>
         )}
       </header>
+      {lecture && <p className="lecture-seule" role="note">Lecture seule : ce projet est partagé avec vous. Vous pouvez l’animer et le simuler, mais pas le modifier.</p>}
       {anime && <Mention automate={seul || vueProgramme} />}
       {anime && (
         <Commandes
@@ -307,13 +310,13 @@ function Atelier({ projet, projets, etat }: Props) {
             {doc.programme ? (
               <Programme
                 doc={doc}
-                modifierProgramme={animation || seul ? (seul ? (p) => modifier({ ...doc, programme: p }) : undefined) : (p) => modifier({ ...doc, programme: p })}
+                modifierProgramme={lecture || (animation && !seul) ? undefined : (p) => modifier({ ...doc, programme: p })}
                 sim={anime ? sim.automate : null}
                 surEntree={seul ? anim.basculerEntree : undefined}
                 journal={anime ? anim.journal : undefined}
               />
             ) : (
-              <NouveauProgramme doc={doc} creer={(p) => modifier({ ...doc, programme: p })} />
+              lecture ? <p className="aide">Ce projet n’a pas de programme.</p> : <NouveauProgramme doc={doc} creer={(p) => modifier({ ...doc, programme: p })} />
             )}
           </div>
         )}

@@ -14,7 +14,7 @@ export function Espace({ moi }: { moi: Moi }) {
   const [ouvert, setOuvert] = useState(lireRoute)
 
   useEffect(() => {
-    const abonnement = liveQuery(() => base.projets.where('proprietaire').equals(moi.id).toArray()).subscribe((liste) =>
+    const abonnement = liveQuery(() => base.projets.where('compte').equals(moi.id).toArray()).subscribe((liste) =>
       setProjets(liste.filter((p) => !p.supprime)),
     )
     const lire = () => setOuvert(lireRoute())

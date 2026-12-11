@@ -14,6 +14,7 @@ export async function creerProjet(base: BaseLocale, proprietaire: string, conten
     ...contenu,
     id,
     proprietaire,
+    compte: proprietaire,
     modifieLe: new Date().toISOString(),
     revision: 0,
     enAttente: 1,
@@ -31,12 +32,22 @@ export async function modifierProjet(
   await base.projets.update(id, { ...changement, modifieLe: new Date().toISOString(), enAttente: 1 })
 }
 
-/** Après un conflit : on garde une des deux versions, l'autre est supprimée. */
+/**
+ * Après un conflit : on garde une des deux versions, l'autre est supprimée.
+ * Un projet partagé avec soi ne peut pas être supprimé : si c'est lui qu'on écarte, il reçoit le contenu de l'autre version.
+ */
 export async function garderVersion(base: BaseLocale, gardee: string, ecartee: string): Promise<void> {
   const projet = await base.projets.get(gardee)
-  if (!projet) return
+  const autre = await base.projets.get(ecartee)
+  if (!projet || !autre) return
+  const nom = projet.nom.replace(SUFFIXE_CONFLIT, '')
+  if (autre.proprietaire !== autre.compte) {
+    await modifierProjet(base, ecartee, { nom, machine: projet.machine, doc: projet.doc, conflitAvec: null })
+    await modifierProjet(base, gardee, { supprime: true, conflitAvec: null })
+    return
+  }
   await modifierProjet(base, ecartee, { supprime: true, conflitAvec: null })
-  await modifierProjet(base, gardee, { nom: projet.nom.replace(SUFFIXE_CONFLIT, ''), conflitAvec: null })
+  await modifierProjet(base, gardee, { nom, conflitAvec: null })
 }
 
 export const SUFFIXE_CONFLIT = ' (autre version)'

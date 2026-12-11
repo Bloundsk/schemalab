@@ -123,7 +123,7 @@ describe('sécurité des projets', () => {
     expect((await db.query<{ nom: string; proprietaire: string }>('select nom, proprietaire from public.projets')).rows[0]).toEqual({ nom: 'P', proprietaire: PAUL })
   })
   it('on ne peut pas donner son projet à un autre', async () => {
-    await expect(enTantQue(PAUL, `update public.projets set proprietaire = '${LEA}' where id = '${P1}'`)).rejects.toThrow(/row-level security/)
+    await expect(enTantQue(PAUL, `update public.projets set proprietaire = '${LEA}' where id = '${P1}'`)).rejects.toThrow(/propriétaire non modifiables/)
   })
   it('modifier avec la bonne version marche, avec une ancienne ne change rien', async () => {
     const bon = await enTantQue(PAUL, `update public.projets set nom = 'V2', revision = 2 where id = '${P1}' and revision = 1 returning id`)
@@ -143,5 +143,105 @@ describe('sécurité des projets', () => {
   it('refuse un schéma beaucoup trop gros', async () => {
     const gros = 'x'.repeat(2_100_000)
     await expect(enTantQue(PAUL, `insert into public.projets (id, nom, doc) values ('${P2}', 'G', '{"a":"${gros}"}')`)).rejects.toThrow(/check/)
+  })
+})
+
+describe('partage des projets', () => {
+  const S1 = '20000000-0000-0000-0000-000000000001'
+  const S2 = '20000000-0000-0000-0000-000000000002'
+  const ZOE = '00000000-0000-0000-0000-00000000000f'
+  const partage = (projet: string, membre: string, droit: string, par: string) =>
+    `insert into public.partages (projet, membre, droit, cree_par) values ('${projet}', '${membre}', '${droit}', '${par}')`
+
+  beforeAll(async () => {
+    await db.exec(`
+      insert into auth.users values ('${ZOE}');
+      insert into public.profils (id, email, role, actif) values ('${ZOE}', 'zoe@x.fr', 'membre', true);
+      insert into public.projets (id, proprietaire, nom, doc) values ('${S1}', '${PAUL}', 'Partagé', '{"version":2}'), ('${S2}', '${PAUL}', 'Privé', '{"version":2}');
+    `)
+  })
+
+  it('un projet reste privé tant qu’il n’est pas partagé', async () => {
+    expect(await enTantQue(LEA, `select id from public.projets where id = '${S1}'`)).toHaveLength(0)
+    expect(await enTantQue(LEA, `select * from public.historique where projet = '${S1}'`)).toHaveLength(0)
+  })
+  it('seul le propriétaire peut partager, avec un membre actif, pas avec soi-même', async () => {
+    await expect(enTantQue(LEA, partage(S1, LEA, 'ecriture', LEA))).rejects.toThrow(/row-level security/)
+    await expect(enTantQue(ADMIN, partage(S1, LEA, 'ecriture', ADMIN))).rejects.toThrow(/row-level security/)
+    await expect(enTantQue(PAUL, partage(S1, PAUL, 'lecture', PAUL))).rejects.toThrow(/row-level security/)
+    await expect(enTantQue(PAUL, partage(S1, INACTIF, 'lecture', PAUL))).rejects.toThrow(/row-level security/)
+    await expect(enTantQue(PAUL, partage(S1, LEA, 'tout', PAUL))).rejects.toThrow(/check/)
+    await expect(enTantQue(PAUL, partage(S1, LEA, 'lecture', LEA))).rejects.toThrow(/row-level security/)
+    await enTantQue(PAUL, partage(S1, LEA, 'lecture', PAUL))
+    await enTantQue(PAUL, partage(S1, ZOE, 'ecriture', PAUL))
+  })
+  it('en lecture : on voit le projet et son historique, on ne le modifie pas', async () => {
+    expect(await enTantQue(LEA, `select id from public.projets where id = '${S1}'`)).toHaveLength(1)
+    expect(await enTantQue(LEA, `select id from public.projets where id = '${S2}'`)).toHaveLength(0)
+    expect((await enTantQue(LEA, `select * from public.historique where projet = '${S1}'`)).length).toBeGreaterThan(0)
+    expect(await enTantQue(LEA, `update public.projets set nom = 'x', revision = 2 where id = '${S1}' returning id`)).toHaveLength(0)
+  })
+  it('en modification : on modifie, mais on ne supprime pas et on ne change pas de propriétaire', async () => {
+    const ok = await enTantQue(ZOE, `update public.projets set nom = 'Par Zoé', revision = revision + 1 where id = '${S1}' returning id`)
+    expect(ok).toHaveLength(1)
+    await expect(enTantQue(ZOE, `update public.projets set supprime = true, revision = revision + 1 where id = '${S1}'`)).rejects.toThrow(/Seul le propriétaire/)
+    await expect(enTantQue(ZOE, `update public.projets set proprietaire = '${ZOE}', revision = revision + 1 where id = '${S1}'`)).rejects.toThrow(/propriétaire non modifiables/)
+    await expect(enTantQue(ZOE, `update public.projets set nom = 'saut', revision = revision + 5 where id = '${S1}'`)).rejects.toThrow(/Numéro de version/)
+    expect(await enTantQue(ZOE, `select id from public.projets where id = '${S2}'`)).toHaveLength(0)
+  })
+  it('l’historique dit qui a modifié, et regroupe les modifications rapprochées', async () => {
+    const lignes = await enTantQue(PAUL, `select auteur, action from public.historique where projet = '${S1}' order by id`)
+    expect(lignes).toEqual([
+      { auteur: PAUL, action: 'creation' },
+      { auteur: ZOE, action: 'modification' },
+    ])
+    await enTantQue(ZOE, `update public.projets set nom = 'Encore', revision = revision + 1 where id = '${S1}'`)
+    expect(await enTantQue(PAUL, `select id from public.historique where projet = '${S1}'`)).toHaveLength(2)
+    await expect(enTantQue(PAUL, `insert into public.historique (projet, revision, action) values ('${S1}', 1, 'creation')`)).rejects.toThrow(/permission denied/)
+    await expect(enTantQue(PAUL, `delete from public.historique`)).rejects.toThrow(/permission denied/)
+  })
+  it('chacun voit ses partages ; le propriétaire voit tous ceux de son projet', async () => {
+    expect(await enTantQue(PAUL, 'select * from public.partages')).toHaveLength(2)
+    expect(await enTantQue(LEA, 'select * from public.partages')).toHaveLength(1)
+    expect(await enTantQue(ADMIN, 'select * from public.partages')).toHaveLength(0)
+  })
+  it('seul le propriétaire change le droit ; un membre peut quitter, pas retirer un autre', async () => {
+    expect(await enTantQue(LEA, `update public.partages set droit = 'ecriture' where membre = '${LEA}' returning projet`)).toHaveLength(0)
+    expect(await enTantQue(PAUL, `update public.partages set droit = 'ecriture' where membre = '${LEA}' returning projet`)).toHaveLength(1)
+    await expect(enTantQue(PAUL, `update public.partages set membre = '${INACTIF}'`)).rejects.toThrow(/permission denied/)
+    expect(await enTantQue(LEA, `delete from public.partages where membre = '${ZOE}' returning projet`)).toHaveLength(0)
+    expect(await enTantQue(LEA, `delete from public.partages where membre = '${LEA}' returning projet`)).toHaveLength(1)
+    expect(await enTantQue(LEA, `select id from public.projets where id = '${S1}'`)).toHaveLength(0)
+  })
+  it('retirer l’accès coupe tout, aussitôt', async () => {
+    expect(await enTantQue(PAUL, `delete from public.partages where membre = '${ZOE}' returning projet`)).toHaveLength(1)
+    expect(await enTantQue(ZOE, `select id from public.projets where id = '${S1}'`)).toHaveLength(0)
+    expect(await enTantQue(ZOE, `update public.projets set nom = 'x', revision = revision + 1 where id = '${S1}' returning id`)).toHaveLength(0)
+  })
+  it('un compte désactivé perd l’accès aux projets partagés', async () => {
+    await enTantQue(PAUL, partage(S1, ZOE, 'ecriture', PAUL))
+    await db.exec(`update public.profils set actif = false where id = '${ZOE}'`)
+    expect(await enTantQue(ZOE, `select id from public.projets where id = '${S1}'`)).toHaveLength(0)
+    expect(await enTantQue(ZOE, 'select * from public.annuaire()')).toHaveLength(0)
+    await db.exec(`update public.profils set actif = true where id = '${ZOE}'`)
+  })
+  it('l’annuaire donne les adresses aux membres actifs seulement, et pas aux visiteurs', async () => {
+    expect((await enTantQue(LEA, 'select * from public.annuaire()')).length).toBeGreaterThanOrEqual(4)
+    await expect(enTantQue(null, 'select * from public.annuaire()')).rejects.toThrow(/permission denied/)
+  })
+  it('chacun choisit son niveau, et seulement le sien', async () => {
+    await enTantQue(LEA, `select public.choisir_niveau('pro')`)
+    await enTantQue(LEA, `select public.choisir_niveau('nimporte')`)
+    const { rows } = await db.query<{ id: string; niveau: string }>('select id, niveau from public.profils')
+    expect(rows.find((r) => r.id === LEA)?.niveau).toBe('pro')
+    expect(rows.filter((r) => r.niveau === 'pro')).toHaveLength(1)
+    await expect(enTantQue(LEA, `update public.profils set niveau = 'pro'`)).rejects.toThrow(/permission denied/)
+  })
+  it('seul le serveur peut obliger à changer de mot de passe ; le membre lève l’obligation sur son compte', async () => {
+    await db.exec(`update public.profils set doit_changer_mdp = true where id = '${LEA}'`)
+    await enTantQue(LEA, 'select public.mot_de_passe_change()')
+    const { rows } = await db.query<{ doit_changer_mdp: boolean }>(`select doit_changer_mdp from public.profils where id = '${LEA}'`)
+    expect(rows[0]?.doit_changer_mdp).toBe(false)
+    await expect(enTantQue(LEA, `update public.profils set doit_changer_mdp = true`)).rejects.toThrow(/permission denied/)
   })
 })

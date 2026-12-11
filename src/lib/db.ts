@@ -10,9 +10,16 @@ export interface Note {
   enAttente: 0 | 1
 }
 
+export type Droit = 'lecture' | 'ecriture'
+
 export interface Projet {
   id: string
+  /** Le membre à qui appartient le projet (pas forcément celui qui l'utilise : voir `compte`). */
   proprietaire: string
+  /** Le compte qui garde cette copie sur l'appareil : plusieurs personnes peuvent se servir du même appareil. */
+  compte: string
+  /** Droit sur un projet partagé avec soi. Absent : c'est son propre projet. */
+  droit?: Droit
   nom: string
   machine: string
   doc: SchemaDoc
@@ -34,6 +41,9 @@ export interface Moi {
   id: string
   email: string
   role: 'admin' | 'membre'
+  niveau?: 'decouverte' | 'pro'
+  /** Mot de passe provisoire donné par l'administrateur : à changer avant de continuer. */
+  doitChangerMdp?: boolean
 }
 
 export class BaseLocale extends Dexie {
@@ -45,6 +55,16 @@ export class BaseLocale extends Dexie {
     super(nom)
     this.version(1).stores({ notes: 'id, proprietaire, [proprietaire+enAttente]', moi: 'cle' })
     this.version(2).stores({ projets: 'id, proprietaire, [proprietaire+enAttente]' })
+    this.version(3)
+      .stores({ projets: 'id, proprietaire, compte, [compte+enAttente]' })
+      .upgrade((tx) =>
+        tx
+          .table('projets')
+          .toCollection()
+          .modify((p: { proprietaire: string; compte?: string }) => {
+            p.compte = p.proprietaire
+          }),
+      )
   }
 }
 

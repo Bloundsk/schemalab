@@ -2,7 +2,7 @@ import { liveQuery } from 'dexie'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { base } from './db.ts'
 import { distantSupabase } from './distant.ts'
-import { fermerSession } from './session.ts'
+import { fermerSession, rafraichirProfil } from './session.ts'
 import { supabase } from './supabase.ts'
 import { synchroniser } from './sync.ts'
 
@@ -23,7 +23,8 @@ export function useSynchro(proprietaire: string): EtatSynchro {
       const { data, error } = await supabase.auth.getSession()
       // Session terminée côté serveur : il faut se reconnecter. Les projets restent sur l'appareil.
       if (!data.session && !error) return void (await fermerSession())
-      const { illisibles } = await synchroniser(base, distantSupabase(supabase), proprietaire)
+      if (!(await rafraichirProfil(proprietaire))) return
+      const { illisibles } = await synchroniser(base, distantSupabase(supabase, proprietaire), proprietaire)
       setEtat(illisibles ? 'appli à mettre à jour' : 'à jour')
     } catch (erreur) {
       console.error(erreur)
@@ -34,7 +35,7 @@ export function useSynchro(proprietaire: string): EtatSynchro {
   }, [proprietaire])
 
   useEffect(() => {
-    const abonnement = liveQuery(() => base.projets.where('[proprietaire+enAttente]').equals([proprietaire, 1]).toArray()).subscribe(
+    const abonnement = liveQuery(() => base.projets.where('[compte+enAttente]').equals([proprietaire, 1]).toArray()).subscribe(
       (liste) => {
         setNbEnAttente(liste.length)
         setDernierChangement(liste.map((p) => p.modifieLe).join())
