@@ -21,7 +21,7 @@ test('un bandeau annonce la nouvelle version', async ({ page }) => {
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
   // Simule une publication : on reconstruit avec un contenu différent.
-  execSync('npx vite build', { env: { ...process.env, BASE_PATH: '/', VITE_ESSAI: String(Date.now()) } })
+  execSync('npx vite build', { env: { ...process.env, BASE_PATH: '/', VITE_ESSAI: String(Date.now()), VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' } })
   await page.waitForTimeout(500)
   await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update())
   await expect(page.getByText('Nouvelle version disponible')).toBeVisible()

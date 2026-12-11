@@ -95,3 +95,53 @@ describe('sécurité de la base', () => {
     expect(trouvee.rows).toEqual([{ role: 'admin' }])
   })
 })
+
+describe('sécurité des projets', () => {
+  const projet = (id: string, proprietaire: string) =>
+    `insert into public.projets (id, proprietaire, nom, doc) values ('${id}', '${proprietaire}', 'P', '{"version":1}')`
+  const P1 = '10000000-0000-0000-0000-000000000001'
+  const P2 = '10000000-0000-0000-0000-000000000002'
+
+  beforeAll(async () => {
+    await db.exec(projet(P1, PAUL))
+  })
+
+  it('un visiteur sans compte ne lit rien', async () => {
+    await expect(enTantQue(null, 'select * from public.projets')).rejects.toThrow(/permission denied/)
+  })
+  it('un membre ne voit jamais le projet d’un autre, même l’admin', async () => {
+    expect(await enTantQue(PAUL, 'select * from public.projets')).toHaveLength(1)
+    expect(await enTantQue(LEA, 'select * from public.projets')).toHaveLength(0)
+    expect(await enTantQue(ADMIN, 'select * from public.projets')).toHaveLength(0)
+  })
+  it('on ne peut pas créer un projet au nom d’un autre', async () => {
+    await expect(enTantQue(LEA, projet(P2, PAUL))).rejects.toThrow(/row-level security/)
+  })
+  it('on ne peut pas modifier ni reprendre le projet d’un autre', async () => {
+    expect(await enTantQue(LEA, `update public.projets set nom = 'piraté' where id = '${P1}' returning id`)).toHaveLength(0)
+    await expect(enTantQue(LEA, `update public.projets set proprietaire = '${LEA}' where id = '${P1}'`)).resolves.toHaveLength(0)
+    expect((await db.query<{ nom: string; proprietaire: string }>('select nom, proprietaire from public.projets')).rows[0]).toEqual({ nom: 'P', proprietaire: PAUL })
+  })
+  it('on ne peut pas donner son projet à un autre', async () => {
+    await expect(enTantQue(PAUL, `update public.projets set proprietaire = '${LEA}' where id = '${P1}'`)).rejects.toThrow(/row-level security/)
+  })
+  it('modifier avec la bonne version marche, avec une ancienne ne change rien', async () => {
+    const bon = await enTantQue(PAUL, `update public.projets set nom = 'V2', revision = 2 where id = '${P1}' and revision = 1 returning id`)
+    expect(bon).toHaveLength(1)
+    const ancien = await enTantQue(PAUL, `update public.projets set nom = 'V3', revision = 2 where id = '${P1}' and revision = 1 returning id`)
+    expect(ancien).toHaveLength(0)
+  })
+  it('un compte désactivé ou sans profil ne peut rien faire', async () => {
+    for (const id of [INACTIF, INCONNU]) {
+      await expect(enTantQue(id, projet(P2, id))).rejects.toThrow(/row-level security/)
+      expect(await enTantQue(id, 'select * from public.projets')).toHaveLength(0)
+    }
+  })
+  it('un projet ne peut pas être supprimé pour de bon par le navigateur', async () => {
+    await expect(enTantQue(PAUL, `delete from public.projets where id = '${P1}'`)).rejects.toThrow(/permission denied/)
+  })
+  it('refuse un schéma beaucoup trop gros', async () => {
+    const gros = 'x'.repeat(2_100_000)
+    await expect(enTantQue(PAUL, `insert into public.projets (id, nom, doc) values ('${P2}', 'G', '{"a":"${gros}"}')`)).rejects.toThrow(/check/)
+  })
+})

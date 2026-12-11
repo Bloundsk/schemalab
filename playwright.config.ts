@@ -9,5 +9,6 @@ export default defineConfig({
     { name: 'pc', use: { ...devices['Desktop Edge'] } },
     { name: 'telephone', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: { command: 'npm run build && npm run preview -- --port 4173 --strictPort', url: 'http://localhost:4173', timeout: 120_000 },
+  // Les tests tournent sans serveur Supabase : tout reste sur l'appareil.
+  webServer: { env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' }, command: 'npm run build && npm run preview -- --port 4173 --strictPort', url: 'http://localhost:4173', timeout: 120_000 },
 })
