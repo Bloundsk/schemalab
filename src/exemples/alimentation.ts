@@ -2,7 +2,7 @@ import { plan } from './plan.ts'
 
 export function alimentation() {
   const p = plan('electronique')
-  const entree = p.pose('connecteur', 0, 80, { repere: '-J1', proprietes: { valeur: 'Entrée 30 V' } })
+  const entree = p.pose('connecteur', 0, 80, { repere: '-J1', proprietes: { valeur: 'Entrée 30 V', role: 'Entrée' } })
   const fusible = p.pose('fusible-carte', 80, 80, { repere: '-F1' })
   const diode = p.pose('diode', 180, 80, { repere: '-D1' })
   const c1 = p.pose('condensateur-polarise', 260, 120, { repere: '-C1', rotation: 90 })

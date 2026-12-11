@@ -1,5 +1,5 @@
 // Symboles électroniques dessinés d'après l'IEC 60617 (représentation simplifiée).
-import { bas, droite, fabrique, gauche, haut, P, Plein, T, type Symbole } from './commun.tsx'
+import { bas, droite, fabrique, gauche, haut, P, Plein, T, type Anim, type Symbole } from './commun.tsx'
 
 const s = fabrique('electronique')
 
@@ -64,6 +64,7 @@ function connecteur(): Symbole {
     prefixe: 'J',
     proprietes: [
       { cle: 'valeur', libelle: 'Nom', defaut: '' },
+      { cle: 'role', libelle: 'Rôle dans l’animation', defaut: 'Sortie', choix: ['Entrée', 'Sortie'] },
       { cle: 'points', libelle: 'Nombre de points', defaut: '2', choix: ['1', '2', '3', '4', '6', '8', '10', '16'] },
     ],
     taille: (p) => ({ l: 40, h: nombre(p) * 20 + 20 }),
@@ -104,8 +105,9 @@ export const electroniques: Symbole[] = [
     proprietes: valeur('10 mH'),
   }),
   s('diode', 'Diode', 'D', [60, 40], deux('A', 'K'), diode, { proprietes: valeur('1N4007', 'Référence') }),
-  s('led', 'LED (diode lumineuse)', 'D', [60, 40], deux('A', 'K'), (
+  s('led', 'LED (diode lumineuse)', 'D', [60, 40], deux('A', 'K'), (_p, a?: Anim) => (
     <>
+      {a?.actif && <path className="remplissage jaune" d="M22 11V29L38 20Z" />}
       {diode}
       <P d="M30 10l7-8 M37 2l-5 1 M37 2l-1 5 M38 13l7-8 M45 5l-5 1 M45 5l-1 5" />
     </>

@@ -1,5 +1,5 @@
 // Symboles électriques dessinés d'après l'IEC 60617 (représentation simplifiée).
-import { bas, droite, fabrique, gauche, haut, P, T, type Symbole } from './commun.tsx'
+import { bas, droite, fabrique, gauche, haut, P, T, type Anim, type Symbole } from './commun.tsx'
 
 const s = fabrique('electrique')
 
@@ -15,15 +15,17 @@ const numeros = (a: string, b: string) => (
     <T x={23} y={58} ancre="start" taille={8}>{b}</T>
   </>
 )
-const NO = <P d="M20 0V20 M20 60V40 L9 19" />
-const NF = <P d="M20 0V20H30 M20 60V40 L31 16" />
+/** Contact normalement ouvert : fermé = lame à la verticale. */
+const NO = (a?: Anim) => (a?.ferme ? <P d="M20 0V60" /> : <P d="M20 0V20 M20 60V40 L9 19" />)
+/** Contact normalement fermé : ouvert = lame écartée. */
+const NF = (a?: Anim) => (a?.ferme === false ? <P d="M20 0V20H30 M20 60V40 L9 19" /> : <P d="M20 0V20H30 M20 60V40 L31 16" />)
 
 /** Trois pôles côte à côte, bornes alignées d'un appareil à l'autre. */
 const tripolaire = [haut('1', 20), haut('3', 40), haut('5', 60), bas('2', 20, 60), bas('4', 40, 60), bas('6', 60, 60)]
-const poles = (fixe: (x: number) => string) => (
+const poles = (fixe: (x: number) => string, a?: Anim) => (
   <>
     {[20, 40, 60].map((x) => (
-      <P key={x} d={`M${x} 0V20 M${x} 60V40 L${x - 10} 20 ${fixe(x)}`} />
+      <P key={x} d={a?.ferme ? `M${x} 0V60 ${fixe(x)}` : `M${x} 0V20 M${x} 60V40 L${x - 10} 20 ${fixe(x)}`} />
     ))}
     <P d="M10 30H50" pointille />
   </>
@@ -91,11 +93,11 @@ export const electriques: Symbole[] = [
       <T x={60} y={17}>L1 L2 L3 N PE</T>
     </>
   ), { proprietes: [tension('400 V')] }),
-  s('sectionneur', 'Sectionneur', 'Q', [80, 60], tripolaire, poles((x) => `M${x - 5} 20h10`), { proprietes: [calibre('32 A')] }),
-  s('disjoncteur', 'Disjoncteur', 'Q', [80, 60], tripolaire, poles(croix), { proprietes: [calibre('16 A')] }),
-  s('disjoncteur-moteur', 'Disjoncteur moteur', 'Q', [80, 60], tripolaire, (
+  s('sectionneur', 'Sectionneur', 'Q', [80, 60], tripolaire, (_p, a) => poles((x) => `M${x - 5} 20h10`, a), { proprietes: [calibre('32 A')] }),
+  s('disjoncteur', 'Disjoncteur', 'Q', [80, 60], tripolaire, (_p, a) => poles(croix, a), { proprietes: [calibre('16 A')] }),
+  s('disjoncteur-moteur', 'Disjoncteur moteur', 'Q', [80, 60], tripolaire, (_p, a) => (
     <>
-      {poles(croix)}
+      {poles(croix, a)}
       <rect x={62} y={38} width={16} height={16} />
       <T x={70} y={49} taille={8}>I&gt;</T>
     </>
@@ -114,33 +116,33 @@ export const electriques: Symbole[] = [
       <rect x={13} y={15} width={14} height={30} />
     </>
   ), { proprietes: [calibre('2 A')] }),
-  s('bp-no', 'Bouton poussoir NO', 'S', [40, 60], unipolaire('13', '14'), (
+  s('bp-no', 'Bouton poussoir NO', 'S', [40, 60], unipolaire('13', '14'), (_p, a) => (
     <>
-      {NO}
+      {NO(a)}
       <P d="M3 23V37 M3 30H6" />
       <P d="M6 30H15" pointille />
       {numeros('13', '14')}
     </>
   ), { proprietes: [fonction] }),
-  s('bp-nf', 'Bouton poussoir NF', 'S', [40, 60], unipolaire('11', '12'), (
+  s('bp-nf', 'Bouton poussoir NF', 'S', [40, 60], unipolaire('11', '12'), (_p, a) => (
     <>
-      {NF}
+      {NF(a)}
       <P d="M3 23V37 M3 30H6" />
       <P d="M6 30H23" pointille />
       {numeros('11', '12')}
     </>
   ), { proprietes: [fonction] }),
-  s('arret-urgence', 'Arrêt d’urgence (NF)', 'S', [40, 60], unipolaire('11', '12'), (
+  s('arret-urgence', 'Arrêt d’urgence (NF)', 'S', [40, 60], unipolaire('11', '12'), (_p, a) => (
     <>
-      {NF}
+      {NF(a)}
       <P d="M8 21A9 9 0 0 0 8 39Z" />
       <P d="M8 30H23" pointille />
       {numeros('11', '12')}
     </>
   ), { proprietes: [{ cle: 'valeur', libelle: 'Fonction', defaut: 'Arrêt d’urgence' }] }),
-  s('selecteur', 'Sélecteur (commutateur)', 'S', [40, 60], unipolaire('13', '14'), (
+  s('selecteur', 'Sélecteur (commutateur)', 'S', [40, 60], unipolaire('13', '14'), (_p, a) => (
     <>
-      {NO}
+      {NO(a)}
       <P d="M2 23H7V37H12 M7 30H15" />
       {numeros('13', '14')}
     </>
@@ -151,16 +153,16 @@ export const electriques: Symbole[] = [
       {numeros('A1', 'A2')}
     </>
   ), { proprietes: [tension('24 V DC'), { cle: 'fonction', libelle: 'Fonction', defaut: '' }] }),
-  s('contacts-puissance', 'Contacts de puissance (contacteur)', 'K', [80, 60], tripolaire, poles((x) => `M${x} 12a4 4 0 0 1 0 8`), { suitBobine: true }),
-  s('contact-no', 'Contact auxiliaire NO', 'K', [40, 60], unipolaire('13', '14'), (
+  s('contacts-puissance', 'Contacts de puissance (contacteur)', 'K', [80, 60], tripolaire, (_p, a) => poles((x) => `M${x} 12a4 4 0 0 1 0 8`, a), { suitBobine: true }),
+  s('contact-no', 'Contact auxiliaire NO', 'K', [40, 60], unipolaire('13', '14'), (_p, a) => (
     <>
-      {NO}
+      {NO(a)}
       {numeros('13', '14')}
     </>
   ), { suitBobine: true }),
-  s('contact-nf', 'Contact auxiliaire NF', 'K', [40, 60], unipolaire('21', '22'), (
+  s('contact-nf', 'Contact auxiliaire NF', 'K', [40, 60], unipolaire('21', '22'), (_p, a) => (
     <>
-      {NF}
+      {NF(a)}
       {numeros('21', '22')}
     </>
   ), { suitBobine: true }),
@@ -178,9 +180,9 @@ export const electriques: Symbole[] = [
       ))}
     </>
   ), { proprietes: [{ cle: 'valeur', libelle: 'Réglage', defaut: '12 A' }] }),
-  s('contact-thermique', 'Contact du relais thermique (NF)', 'F', [40, 60], unipolaire('95', '96'), (
+  s('contact-thermique', 'Contact du relais thermique (NF)', 'F', [40, 60], unipolaire('95', '96'), (_p, a) => (
     <>
-      {NF}
+      {NF(a)}
       <P d="M2 24H8V36H14" />
       <P d="M14 30H23" pointille />
       {numeros('95', '96')}
@@ -193,25 +195,25 @@ export const electriques: Symbole[] = [
       {numeros('A1', 'A2')}
     </>
   ), { proprietes: [{ cle: 'valeur', libelle: 'Temporisation', defaut: '5 s' }] }),
-  s('contact-tempo', 'Contact temporisé NO', 'K', [40, 60], unipolaire('17', '18'), (
+  s('contact-tempo', 'Contact temporisé NO', 'K', [40, 60], unipolaire('17', '18'), (_p, a) => (
     <>
-      {NO}
+      {NO(a)}
       <P d="M3 30H14" pointille />
       <P d="M7 23Q0 30 7 37" />
       {numeros('17', '18')}
     </>
   ), { suitBobine: true }),
-  s('contact-tempo-nf', 'Contact temporisé NF', 'K', [40, 60], unipolaire('55', '56'), (
+  s('contact-tempo-nf', 'Contact temporisé NF', 'K', [40, 60], unipolaire('55', '56'), (_p, a) => (
     <>
-      {NF}
+      {NF(a)}
       <P d="M3 30H23" pointille />
       <P d="M7 23Q0 30 7 37" />
       {numeros('55', '56')}
     </>
   ), { suitBobine: true }),
-  s('fin-de-course', 'Fin de course', 'B', [40, 60], unipolaire('13', '14'), (
+  s('fin-de-course', 'Fin de course', 'B', [40, 60], unipolaire('13', '14'), (_p, a) => (
     <>
-      {NO}
+      {NO(a)}
       <P d="M12 25L8 33L17 34" />
       {numeros('13', '14')}
     </>
@@ -242,18 +244,20 @@ export const electriques: Symbole[] = [
       <T x={56} y={70} taille={12}>f2</T>
     </>
   ), { proprietes: [{ cle: 'valeur', libelle: 'Puissance', defaut: '2,2 kW' }] }),
-  s('moteur', 'Moteur triphasé', 'M', [80, 80], [haut('U1', 20), haut('V1', 40), haut('W1', 60), droite('PE', 50, 80)], (
+  s('moteur', 'Moteur triphasé', 'M', [80, 80], [haut('U1', 20), haut('V1', 40), haut('W1', 60), droite('PE', 50, 80)], (_p, a) => (
     <>
       <P d="M20 0V30 M40 0V24 M60 0V30 M66 50H80" />
       <circle cx={40} cy={50} r={26} />
+      {a?.actif && <g className="tourne" style={{ transformOrigin: '40px 50px' }}><circle cx={40} cy={30} r={3} fill="currentColor" stroke="none" /></g>}
       <T x={40} y={50} taille={14}>M</T>
       <T x={40} y={64} taille={11}>3~</T>
     </>
   ), { proprietes: [{ cle: 'valeur', libelle: 'Puissance', defaut: '5,5 kW' }] }),
-  s('moteur-6-bornes', 'Moteur étoile-triangle (6 bornes)', 'M', [80, 100], [haut('U1', 20), haut('V1', 40), haut('W1', 60), bas('W2', 20, 100), bas('U2', 40, 100), bas('V2', 60, 100), droite('PE', 50, 80)], (
+  s('moteur-6-bornes', 'Moteur étoile-triangle (6 bornes)', 'M', [80, 100], [haut('U1', 20), haut('V1', 40), haut('W1', 60), bas('W2', 20, 100), bas('U2', 40, 100), bas('V2', 60, 100), droite('PE', 50, 80)], (_p, a) => (
     <>
       <P d="M20 0V32 M40 0V24 M60 0V32 M20 100V68 M40 100V76 M60 100V68 M66 50H80" />
       <circle cx={40} cy={50} r={26} />
+      {a?.actif && <g className="tourne" style={{ transformOrigin: '40px 50px' }}><circle cx={40} cy={30} r={3} fill="currentColor" stroke="none" /></g>}
       <T x={40} y={50} taille={14}>M</T>
       <T x={40} y={64} taille={11}>3~</T>
       <T x={16} y={9} ancre="end" taille={7}>U1</T>

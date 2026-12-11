@@ -1,0 +1,87 @@
+// Explications pour débutants : une comparaison du quotidien, puis le rôle du composant.
+// Rédigées pour être lues à voix haute : phrases courtes, pas d'abréviation obscure.
+export interface Explication {
+  analogie: string
+  role: string
+}
+
+export const explications: Record<string, Explication> = {
+  // Électrique
+  reseau: { analogie: 'C’est la prise murale géante de l’atelier.', role: 'Le réseau apporte l’énergie : trois phases pour la puissance, plus le neutre et la terre.' },
+  sectionneur: { analogie: 'C’est le gros interrupteur de la maison, celui qu’on coupe avant de toucher aux fils.', role: 'Il isole toute la machine du réseau. On le verrouille avec un cadenas pour la consignation.' },
+  disjoncteur: { analogie: 'C’est le plomb de sécurité du tableau électrique, mais qui se réarme d’un geste.', role: 'Il coupe tout seul en cas de surintensité ou de court-circuit.' },
+  'disjoncteur-moteur': { analogie: 'C’est un disjoncteur sur mesure pour un moteur, comme un casque ajusté à sa taille.', role: 'Il protège le moteur et les câbles contre les surcharges et les courts-circuits, avec un réglage en ampères.' },
+  differentiel: { analogie: 'C’est un détective qui compare le courant qui part et celui qui revient.', role: 'S’il manque du courant, il fuit quelque part, peut-être dans une personne : il coupe aussitôt.' },
+  fusible: { analogie: 'C’est le garde du corps du circuit : il se sacrifie pour protéger les autres.', role: 'Si le courant est trop fort, son fil fond et le circuit s’ouvre.' },
+  'bp-no': { analogie: 'C’est la sonnette de la porte : ça marche tant qu’on appuie.', role: 'Contact normalement ouvert : il laisse passer le courant seulement quand on appuie. On l’utilise pour Marche.' },
+  'bp-nf': { analogie: 'C’est comme tenir une porte ouverte : dès qu’on appuie, on coupe.', role: 'Contact normalement fermé : il laisse passer le courant, sauf quand on appuie. On l’utilise pour Arrêt.' },
+  'arret-urgence': { analogie: 'C’est le gros bouton rouge de l’ascenseur : un coup de poing et tout s’arrête.', role: 'Contact normalement fermé, qui reste verrouillé quand on l’enfonce. On ne le contourne jamais et on ne le neutralise jamais.' },
+  selecteur: { analogie: 'C’est comme le bouton de la machine à laver : on tourne, on choisit un mode.', role: 'Il garde la position choisie, par exemple manuel ou automatique.' },
+  'bobine-contacteur': { analogie: 'C’est un électro-aimant, comme la grue qui soulève les ferrailles.', role: 'Quand elle est alimentée, elle tire et ferme ses contacts. Sans courant, un ressort les rouvre.' },
+  'contacts-puissance': { analogie: 'Ce sont trois grosses portes qui s’ouvrent et se ferment ensemble.', role: 'Commandés par la bobine du contacteur, ils laissent passer la puissance vers le moteur.' },
+  'contact-no': { analogie: 'C’est une petite porte ouverte au repos, qui se ferme quand sa bobine est alimentée.', role: 'Contact auxiliaire normalement ouvert. Monté en parallèle du bouton Marche, il fait l’auto-maintien.' },
+  'contact-nf': { analogie: 'C’est une petite porte fermée au repos, qui s’ouvre quand sa bobine est alimentée.', role: 'Contact auxiliaire normalement fermé. Il sert souvent de verrouillage entre deux contacteurs pour qu’ils ne s’enclenchent jamais ensemble.' },
+  relais: { analogie: 'C’est un petit interrupteur commandé à distance, comme un domestique qui appuie à votre place.', role: 'Il permet à un petit signal de commander plusieurs contacts.' },
+  'relais-thermique': { analogie: 'C’est un thermostat de four : trop de chaleur, il coupe.', role: 'Il chauffe quand le courant du moteur est trop fort trop longtemps, puis ouvre son contact de sécurité.' },
+  'contact-thermique': { analogie: 'C’est l’interrupteur qui obéit au thermostat.', role: 'Contact normalement fermé du relais thermique, placé dans le circuit de commande. Il s’ouvre en cas de surcharge.' },
+  'bobine-tempo': { analogie: 'C’est un minuteur de cuisine : il compte puis il sonne.', role: 'Après le temps réglé, ses contacts temporisés changent d’état. Si on coupe son alimentation, il repart de zéro.' },
+  'contact-tempo': { analogie: 'C’est une porte qui se ferme seulement après le « bip » du minuteur.', role: 'Contact normalement ouvert temporisé : il se ferme après le délai réglé.' },
+  'contact-tempo-nf': { analogie: 'C’est une porte qui reste ouverte, puis se ferme d’un coup quand le minuteur a fini… dans l’autre sens : ici elle se ferme au repos et s’ouvre après le délai.', role: 'Contact normalement fermé temporisé : il s’ouvre après le délai réglé.' },
+  'fin-de-course': { analogie: 'C’est la languette de la porte du réfrigérateur : elle sent quand la porte arrive.', role: 'Il détecte qu’une pièce mobile est arrivée au bout de sa course.' },
+  'capteur-inductif': { analogie: 'C’est un détecteur de métal, comme ceux des plages.', role: 'Il détecte une pièce métallique à proximité, sans la toucher, et envoie un signal.' },
+  'capteur-photo': { analogie: 'C’est la cellule de la porte automatique du supermarché.', role: 'Il détecte un objet qui coupe un faisceau de lumière et envoie un signal.' },
+  'module-securite': { analogie: 'C’est un surveillant qui vérifie deux fois avant de dire oui.', role: 'Il contrôle les arrêts d’urgence et les protecteurs. Il n’autorise la marche que si tout est en ordre, et il ne se contourne jamais.' },
+  'automate-entrees': { analogie: 'Ce sont les oreilles et les yeux de l’automate.', role: 'Chaque entrée reçoit un signal d’un bouton ou d’un capteur.' },
+  'automate-sorties': { analogie: 'Ce sont les mains de l’automate.', role: 'Chaque sortie commande un contacteur, un voyant ou une électrovanne.' },
+  variateur: { analogie: 'C’est la pédale d’accélérateur du moteur.', role: 'Il fabrique une tension et une fréquence réglables pour faire varier la vitesse du moteur.' },
+  moteur: { analogie: 'C’est le muscle de la machine.', role: 'Le moteur triphasé transforme l’énergie électrique en mouvement de rotation.' },
+  'moteur-6-bornes': { analogie: 'C’est un moteur à deux vitesses de démarrage, comme un vélo qu’on lance sur un petit plateau avant de passer au grand.', role: 'En étoile, il démarre en douceur avec un faible courant. En triangle, il donne toute sa puissance.' },
+  transformateur: { analogie: 'C’est un traducteur de tension : il parle fort d’un côté et doucement de l’autre.', role: 'Il abaisse ou élève une tension alternative.' },
+  'alimentation-24v': { analogie: 'C’est le chargeur de téléphone de la machine.', role: 'Elle transforme le courant du réseau en 24 volts continus pour la commande.' },
+  voyant: { analogie: 'C’est le voyant du tableau de bord d’une voiture.', role: 'Il s’allume pour signaler un état : marche, défaut ou présence de tension.' },
+  borne: { analogie: 'C’est une barrette de raccordement, comme une multiprise pour les fils.', role: 'Elle permet de raccorder proprement les câbles.' },
+  terre: { analogie: 'C’est le chemin de secours pour le courant qui s’échappe.', role: 'La terre protège les personnes : en cas de défaut, le courant s’écoule par là.' },
+  // Hydraulique
+  reservoir: { analogie: 'C’est le bidon d’huile de la machine.', role: 'Il stocke l’huile, la laisse refroidir et se décanter.' },
+  pompe: { analogie: 'C’est le cœur du circuit : il pousse l’huile dans les tuyaux.', role: 'Elle crée le débit d’huile. La pression, elle, vient de la résistance que l’huile rencontre.' },
+  'moteur-hydraulique': { analogie: 'C’est une roue à eau inversée : l’huile pousse, l’arbre tourne.', role: 'Il transforme la pression d’huile en rotation.' },
+  'limiteur-pression': { analogie: 'C’est la soupape de la cocotte-minute.', role: 'Quand la pression dépasse le réglage, il s’ouvre et renvoie l’huile au réservoir. Il protège toute l’installation.' },
+  'reducteur-pression': { analogie: 'C’est un robinet qui garde la pression de sortie plus douce.', role: 'Il maintient une pression plus basse dans une branche du circuit.' },
+  'distributeur-42-manuel': { analogie: 'C’est un aiguillage de train à deux voies.', role: 'Commandé par levier, il dirige l’huile vers un côté ou l’autre du vérin. Un ressort le ramène au repos.' },
+  'distributeur-42-electrique': { analogie: 'C’est un aiguillage de train à deux voies, commandé par un électro-aimant.', role: 'Quand sa bobine est alimentée, il change la direction de l’huile. Un ressort le ramène au repos.' },
+  'distributeur-43-manuel': { analogie: 'C’est un aiguillage à trois positions : à gauche, au milieu, à droite.', role: 'Commandé par levier, il fait sortir, arrêter ou rentrer le vérin.' },
+  'distributeur-43-electrique': { analogie: 'C’est un aiguillage à trois positions : à gauche, au milieu, à droite, commandé par deux électro-aimants.', role: 'Il fait sortir, arrêter ou rentrer le vérin. Au milieu, les ressorts le recentrent.' },
+  clapet: { analogie: 'C’est une porte à sens unique, comme un tourniquet de métro.', role: 'Il laisse passer l’huile dans un sens et la bloque dans l’autre.' },
+  'clapet-pilote': { analogie: 'C’est une porte à sens unique qu’on peut ouvrir de force avec une commande.', role: 'Il bloque l’huile, par exemple pour garder une charge en l’air, sauf si une pression de pilotage l’ouvre.' },
+  'regulateur-debit': { analogie: 'C’est le robinet qu’on tourne pour régler le débit de l’eau.', role: 'Il règle la vitesse du vérin en limitant le débit.' },
+  'verin-simple': { analogie: 'C’est une pompe à vélo qu’on pousse, puis qu’un ressort ramène.', role: 'L’huile le pousse dans un sens, un ressort le fait rentrer.' },
+  'verin-double': { analogie: 'C’est une seringue qu’on peut pousser dans les deux sens avec l’huile.', role: 'L’huile fait sortir la tige d’un côté et la fait rentrer de l’autre.' },
+  accumulateur: { analogie: 'C’est un ressort à gaz : il garde de l’énergie en réserve.', role: 'Il stocke de l’huile sous pression. Attention : il reste sous pression même pompe arrêtée, il faut le vider avant toute intervention.' },
+  filtre: { analogie: 'C’est la passoire à café du circuit.', role: 'Il retient les impuretés pour protéger la pompe et les distributeurs.' },
+  robinet: { analogie: 'C’est le robinet d’arrêt sous l’évier.', role: 'Ouvert, il laisse passer l’huile. Le robinet de décharge sert à vider la pression de l’accumulateur avant une intervention.' },
+  manometre: { analogie: 'C’est le cadran qui affiche la pression des pneus.', role: 'Il indique la pression du circuit. Zéro bar veut dire qu’il n’y a plus de pression.' },
+  pressostat: { analogie: 'C’est un interrupteur qui réagit à la pression, comme celui du surpresseur d’eau.', role: 'Il envoie un signal électrique quand la pression atteint un seuil réglé.' },
+  // Électronique
+  resistance: { analogie: 'C’est un rétrécissement dans un tuyau : il freine le courant.', role: 'Elle limite le courant. Sa valeur est donnée en ohms.' },
+  condensateur: { analogie: 'C’est un petit réservoir d’eau qui se vide et se remplit très vite.', role: 'Il stocke un peu d’énergie et lisse les variations de tension.' },
+  'condensateur-polarise': { analogie: 'C’est un grand réservoir avec un sens de branchement à respecter.', role: 'Il lisse la tension. Il faut le brancher dans le bon sens, plus et moins, sinon il peut éclater. Il garde sa charge après coupure : il faut le décharger.' },
+  bobine: { analogie: 'C’est un lourd volant d’inertie pour le courant : il n’aime pas les changements brusques.', role: 'Elle stocke de l’énergie dans un champ magnétique et filtre les variations.' },
+  diode: { analogie: 'C’est un clapet anti-retour pour le courant.', role: 'Elle laisse passer le courant dans un seul sens. Ici elle protège contre une inversion de polarité.' },
+  led: { analogie: 'C’est une petite ampoule qui ne marche que dans un sens.', role: 'Elle s’allume quand elle est parcourue par un courant limité par une résistance.' },
+  zener: { analogie: 'C’est une soupape de tension.', role: 'Elle laisse passer le courant à l’envers quand la tension dépasse son seuil, ce qui stabilise une tension.' },
+  npn: { analogie: 'C’est un robinet commandé par un tout petit filet d’eau.', role: 'Un petit courant sur la base commande un courant plus grand entre collecteur et émetteur.' },
+  pnp: { analogie: 'C’est un robinet commandé, monté à l’envers du transistor NPN.', role: 'Il commute un courant plus grand, commandé par un petit courant sur la base.' },
+  mosfet: { analogie: 'C’est un robinet commandé par la pression, sans débit de commande.', role: 'Il commute un courant important avec une simple tension sur la grille.' },
+  regulateur: { analogie: 'C’est un régleur de pression d’eau : quoi qu’il arrive en amont, la sortie reste stable.', role: 'Il fournit une tension de sortie constante à partir d’une tension d’entrée plus élevée.' },
+  optocoupleur: { analogie: 'C’est deux personnes qui se parlent par signes à travers une vitre.', role: 'Il transmet un signal par la lumière, sans lien électrique entre l’entrée et la sortie.' },
+  'relais-carte': { analogie: 'C’est un petit interrupteur à électro-aimant soudé sur la carte.', role: 'Il commande une charge extérieure sans lien électrique avec le circuit.' },
+  'circuit-integre': { analogie: 'C’est une petite usine miniature dans un boîtier noir.', role: 'Il réalise une fonction complète. Il faut regarder sa fiche technique pour connaître ses broches.' },
+  connecteur: { analogie: 'C’est la prise qui relie la carte au monde extérieur.', role: 'Il permet d’amener l’alimentation ou de brancher un autre appareil.' },
+  quartz: { analogie: 'C’est le métronome de la carte.', role: 'Il donne une fréquence très précise pour cadencer un circuit.' },
+  'fusible-carte': { analogie: 'C’est le garde du corps de la carte.', role: 'Il fond en cas de courant trop fort pour protéger le reste du montage.' },
+  masse: { analogie: 'C’est le niveau de la mer pour les tensions : tout se mesure par rapport à elle.', role: 'C’est le point de référence à zéro volt, relié au retour du courant.' },
+}
+
+export function explicationDe(type: string): Explication {
+  return explications[type] ?? { analogie: 'C’est un composant du schéma.', role: 'Consultez sa documentation pour connaître son rôle exact.' }
+}

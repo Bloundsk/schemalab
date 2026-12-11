@@ -1,5 +1,5 @@
 // Symboles hydrauliques dessinés d'après l'ISO 1219-1 (représentation simplifiée).
-import { bas, fabrique, gauche, haut, P, Plein, T, type Proprietes, type Symbole } from './commun.tsx'
+import { bas, fabrique, gauche, haut, P, Plein, T, type Anim, type Proprietes, type Symbole } from './commun.tsx'
 
 const s = fabrique('hydraulique')
 
@@ -54,8 +54,9 @@ const raccords = (x: number) => (
 )
 
 function distributeur42(type: string, nom: string, commande: typeof bobine): Symbole {
-  return s(type, nom, 'QM', [120, 80], orifices(70), (
+  return s(type, nom, 'QM', [120, 80], orifices(70), (_p, a) => (
     <>
+      {a && <rect className="remplissage" x={a.texte === 'actionné' ? 20 : 60} y={20} width={40} height={40} />}
       <rect x={20} y={20} width={40} height={40} />
       <rect x={60} y={20} width={40} height={40} />
       {croise(20)}
@@ -68,8 +69,9 @@ function distributeur42(type: string, nom: string, commande: typeof bobine): Sym
 }
 
 function distributeur43(type: string, nom: string, electrique: boolean): Symbole {
-  return s(type, nom, 'QM', [160, 80], orifices(70), (p: Proprietes) => (
+  return s(type, nom, 'QM', [160, 80], orifices(70), (p: Proprietes, a?: Anim) => (
     <>
+      {a && <rect className="remplissage" x={a.texte === 'gauche' ? 20 : a.texte === 'droite' ? 100 : 60} y={20} width={40} height={40} />}
       <rect x={20} y={20} width={40} height={40} />
       <rect x={60} y={20} width={40} height={40} />
       <rect x={100} y={20} width={40} height={40} />
@@ -85,20 +87,26 @@ function distributeur43(type: string, nom: string, electrique: boolean): Symbole
   ), { proprietes: [centre] })
 }
 
-const rond = (triangle: string) => (
+const tourne = (cx: number, cy: number, r: number) => (
+  <g className="tourne" style={{ transformOrigin: `${cx}px ${cy}px` }}>
+    <circle cx={cx} cy={cy + r} r={2.5} fill="currentColor" stroke="none" />
+  </g>
+)
+const rond = (triangle: string, a?: Anim) => (
   <>
     <P d="M30 0V12 M30 60V48" />
     <circle cx={30} cy={30} r={18} />
     <Plein d={triangle} />
+    {a?.actif && tourne(30, 30, 12)}
   </>
 )
 
 export const hydrauliques: Symbole[] = [
   s('reservoir', 'Réservoir', 'CM', [40, 40], [haut('T', 20)], <P d="M20 0V30 M5 20V36H35V20" />),
-  s('pompe', 'Pompe', 'GP', [60, 60], [haut('P', 30), bas('S', 30, 60)], rond('M30 12l-7 10h14Z'), {
+  s('pompe', 'Pompe', 'GP', [60, 60], [haut('P', 30), bas('S', 30, 60)], (_p, a) => rond('M30 12l-7 10h14Z', a), {
     proprietes: [{ cle: 'valeur', libelle: 'Débit', defaut: '20 L/min' }],
   }),
-  s('moteur-hydraulique', 'Moteur hydraulique', 'MM', [60, 60], [haut('A', 30), bas('B', 30, 60)], rond('M30 23l-7-10h14Z')),
+  s('moteur-hydraulique', 'Moteur hydraulique', 'MM', [60, 60], [haut('A', 30), bas('B', 30, 60)], (_p, a) => rond('M30 23l-7-10h14Z', a)),
   s('limiteur-pression', 'Limiteur de pression', 'RM', [60, 60], [haut('P', 20), bas('T', 20, 60)], (
     <>
       <P d="M20 0V15 M20 60V45" />
@@ -147,29 +155,37 @@ export const hydrauliques: Symbole[] = [
       <Plein d="M35 16l-9 3l6 6Z" />
     </>
   )),
-  s('verin-simple', 'Vérin simple effet', 'MM', [140, 60], [bas('A', 20, 60)], (
+  s('verin-simple', 'Vérin simple effet', 'MM', [140, 60], [bas('A', 20, 60)], (_p, a) => (
     <>
       <rect x={10} y={10} width={90} height={30} />
-      <P d="M20 40V60 M35 10V40 M35 25H135" />
+      <P d="M20 40V60" />
       <P d="M42 25l5-10l9 20l9-20l9 20l9-20l9 20l4-10" />
+      <g transform={`translate(${(a?.position ?? 0) * 40} 0)`}>
+        <P d="M35 10V40 M35 25H135" />
+      </g>
     </>
   )),
-  s('verin-double', 'Vérin double effet', 'MM', [140, 60], [bas('A', 20, 60), bas('B', 90, 60)], (
+  s('verin-double', 'Vérin double effet', 'MM', [140, 60], [bas('A', 20, 60), bas('B', 90, 60)], (_p, a) => (
     <>
       <rect x={10} y={10} width={90} height={30} />
-      <P d="M20 40V60 M90 40V60 M40 10V40 M45 10V40 M45 22H135 M45 28H135 M135 22V28" />
+      <P d="M20 40V60 M90 40V60" />
+      <g transform={`translate(${(a?.position ?? 0) * 40} 0)`}>
+        <P d="M40 10V40 M45 10V40 M45 22H135 M45 28H135 M135 22V28" />
+      </g>
       <T x={15} y={55} ancre="end" taille={8}>A</T>
       <T x={95} y={55} ancre="start" taille={8}>B</T>
     </>
   )),
-  s('accumulateur', 'Accumulateur', 'CM', [40, 60], [bas('P', 20, 60)], (
+  s('accumulateur', 'Accumulateur', 'CM', [40, 60], [bas('P', 20, 60)], (_p, a) => (
     <>
+      {a?.actif && <path className="remplissage rouge" d="M8 27H32V33a12 12 0 0 1-24 0Z" />}
       <P d="M20 60V45 M8 17a12 12 0 0 1 24 0V33a12 12 0 0 1-24 0Z M8 27H32" />
       <P d="M16 12H24L20 19Z" />
     </>
   ), { proprietes: [{ cle: 'valeur', libelle: 'Volume / gonflage', defaut: '1 L / 80 bar' }] }),
-  s('robinet', 'Robinet d’isolement / de décharge', 'QM', [40, 60], [haut('A', 20), bas('B', 20, 60)], (
+  s('robinet', 'Robinet d’isolement / de décharge', 'QM', [40, 60], [haut('A', 20), bas('B', 20, 60)], (_p, a) => (
     <>
+      {a?.ferme === false && <path className="remplissage" d="M12 20H28L12 40H28Z" />}
       <P d="M20 0V20 M20 40V60 M12 20H28L12 40H28Z M20 30H34 M34 24V36" />
     </>
   )),

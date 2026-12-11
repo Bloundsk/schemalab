@@ -5,7 +5,6 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
-  type Edge,
   type Node,
   type OnNodesChange,
 } from '@xyflow/react'
@@ -21,8 +20,12 @@ import { trouverSymbole } from '../symboles/index.ts'
 import { Fiche } from './Fiche.tsx'
 import { annuler, appliquer, debuter, retablir } from './historique.ts'
 import { mesures } from './mesures.ts'
+import { Commandes, FicheAnimation, Journal, Mention, Visite } from './Animation.tsx'
+import { Liaison, couleurDe, type LiaisonArete } from './Liaison.tsx'
 import { Noeud, type NoeudComposant } from './Noeud.tsx'
 import { Palette } from './Palette.tsx'
+import { interaction, type Sim } from '../simulation/index.ts'
+import { useAnimation } from './useAnimation.ts'
 
 interface Props {
   projet: Projet
@@ -42,8 +45,15 @@ type NoeudTexte = Node<{ label: string }>
 type Noeuds = (NoeudComposant | NoeudTexte)[]
 
 const TYPES = { composant: Noeud }
+const TYPES_LIAISONS = { liaison: Liaison }
 
-function noeudsDe(doc: SchemaDoc, selection: string | null): Noeuds {
+interface Animation {
+  sim: Sim
+  agir: (id: string, phase: 'bas' | 'haut' | 'annule') => void
+  visite: string | null
+}
+
+function noeudsDe(doc: SchemaDoc, selection: string | null, animation?: Animation): Noeuds {
   return [
     ...doc.composants.map((c): NoeudComposant => {
       const { l, h } = mesures(c)
@@ -53,8 +63,12 @@ function noeudsDe(doc: SchemaDoc, selection: string | null): Noeuds {
         position: { x: c.x, y: c.y },
         width: l,
         height: h,
-        data: { composant: c },
-        className: c.id === selection ? 'choisi' : '',
+        data: {
+          composant: c,
+          anim: animation?.sim.composants[c.id],
+          agir: animation && interaction(c) ? (phase) => animation.agir(c.id, phase) : undefined,
+        },
+        className: `${c.id === selection ? 'choisi' : ''} ${animation?.visite === c.id ? 'visite' : ''}`,
       }
     }),
     ...doc.annotations.map(
@@ -69,6 +83,10 @@ function Atelier({ projet, projets, etat }: Props) {
   const [selection, setSelection] = useState<string | null>(null)
   const [palette, setPalette] = useState(false)
   const [aPoser, setAPoser] = useState<string | null>(null)
+  const [animation, setAnimation] = useState(false)
+  const [visiteOuverte, setVisiteOuverte] = useState(false)
+  const [etapeVisite, setEtapeVisite] = useState<string | null>(null)
+  const anim = useAnimation(doc, animation)
   const [noeuds, setNoeuds] = useState<Noeuds>(() => noeudsDe(doc, null))
   const { screenToFlowPosition, fitView } = useReactFlow()
 
@@ -80,7 +98,11 @@ function Atelier({ projet, projets, etat }: Props) {
     void modifierProjet(base, projet.id, { doc })
   }, [doc, projet.id])
 
-  useEffect(() => setNoeuds(noeudsDe(doc, selection)), [doc, selection])
+  const { sim, agir } = anim
+  useEffect(
+    () => setNoeuds(noeudsDe(doc, selection, animation ? { sim, agir, visite: etapeVisite } : undefined)),
+    [doc, selection, animation, sim, agir, etapeVisite],
+  )
 
   // Cadrage à l'ouverture, une fois les symboles mesurés.
   useEffect(() => {
@@ -95,6 +117,10 @@ function Atelier({ projet, projets, etat }: Props) {
     function clavier(e: KeyboardEvent) {
       if ((e.target as HTMLElement).closest('input, select, textarea')) return
       const touche = e.key.toLowerCase()
+      if (animation) {
+        if (touche === 'escape') setSelection(null)
+        return
+      }
       if (e.ctrlKey || e.metaKey) {
         if (touche !== 'z' && touche !== 'y') return
         e.preventDefault()
@@ -112,21 +138,32 @@ function Atelier({ projet, projets, etat }: Props) {
     }
     window.addEventListener('keydown', clavier)
     return () => window.removeEventListener('keydown', clavier)
-  }, [doc, selection, modifier])
+  }, [doc, selection, modifier, animation])
 
   const surChangement: OnNodesChange<Noeuds[number]> = useCallback((changements) => setNoeuds((n) => changements.applyTo(n)), [])
 
-  const liaisons: Edge[] = doc.liaisons.map((l) => ({
-    id: l.id,
-    source: l.de.composant,
-    sourceHandle: l.de.broche,
-    target: l.vers.composant,
-    targetHandle: l.vers.broche,
-    type: 'smoothstep',
-    pathOptions: { borderRadius: 0, offset: 10 },
-    className: `${l.nature} ${l.id === selection ? 'choisi' : ''}`,
-    interactionWidth: 24,
-  }))
+  const liaisons: LiaisonArete[] = doc.liaisons.map((l) => {
+    const flux = animation ? sim.liaisons[l.id] : undefined
+    return {
+      id: l.id,
+      source: l.de.composant,
+      sourceHandle: l.de.broche,
+      target: l.vers.composant,
+      targetHandle: l.vers.broche,
+      type: 'liaison',
+      data: { flux },
+      className: `${l.nature} ${l.id === selection ? 'choisi' : ''} ${flux?.etat === 'repos' ? '' : couleurDe(flux?.teinte ?? null)}`,
+      interactionWidth: animation ? 0 : 24,
+    }
+  })
+
+  function changerMode(vers: boolean) {
+    setAnimation(vers)
+    setSelection(null)
+    setPalette(false)
+    setAPoser(null)
+    setVisiteOuverte(false)
+  }
 
   const autre = projet.conflitAvec
     ? projets.find((p) => p.id === projet.conflitAvec)
@@ -149,18 +186,39 @@ function Atelier({ projet, projets, etat }: Props) {
           <strong>{projet.nom}</strong>
           <span role="status">{autre ? 'conflit' : projet.enAttente && etat === 'à jour' ? 'en attente' : etat}</span>
         </div>
-        <button className="discret" aria-label="Annuler" title="Annuler (Ctrl+Z)" disabled={!historique.passe.length} onClick={() => setHistorique(annuler)}>↶</button>
-        <button className="discret" aria-label="Rétablir" title="Rétablir (Ctrl+Y)" disabled={!historique.futur.length} onClick={() => setHistorique(retablir)}>↷</button>
-        <button
-          onClick={() => {
-            setPalette(!palette)
-            setSelection(null)
-            setAPoser(null)
-          }}
-        >
-          + Symbole
-        </button>
+        {!animation && (
+          <>
+            <button className="discret" aria-label="Annuler" title="Annuler (Ctrl+Z)" disabled={!historique.passe.length} onClick={() => setHistorique(annuler)}>↶</button>
+            <button className="discret" aria-label="Rétablir" title="Rétablir (Ctrl+Y)" disabled={!historique.futur.length} onClick={() => setHistorique(retablir)}>↷</button>
+            <button
+              onClick={() => {
+                setPalette(!palette)
+                setSelection(null)
+                setAPoser(null)
+              }}
+            >
+              + Symbole
+            </button>
+          </>
+        )}
+        {doc.domaine !== 'automate' && (
+          <button className={animation ? 'discret' : ''} aria-pressed={animation} onClick={() => changerMode(!animation)}>
+            {animation ? 'Dessiner' : 'Animer'}
+          </button>
+        )}
       </header>
+      {animation && <Mention />}
+      {animation && (
+        <Commandes
+          sim={sim}
+          lecture={anim.lecture}
+          surLecture={anim.setLecture}
+          evenementSuivant={anim.evenementSuivant}
+          remettre={anim.remettre}
+          visiteOuverte={visiteOuverte}
+          surVisite={() => setVisiteOuverte(!visiteOuverte)}
+        />
+      )}
 
       {autre && (
         <div className="alerte ligne">
@@ -182,16 +240,20 @@ function Atelier({ projet, projets, etat }: Props) {
         </div>
       )}
 
-      <div className={`zone ${aPoser ? 'pose' : ''}`}>
+      <div className={`zone ${aPoser ? 'pose' : ''} ${animation ? 'animation' : ''}`}>
         <ReactFlow<Noeuds[number]>
           nodes={noeuds}
           edges={liaisons}
           nodeTypes={TYPES}
+          edgeTypes={TYPES_LIAISONS}
+          nodesDraggable={!animation}
+          nodesConnectable={!animation}
           onNodesChange={surChangement}
           onNodeDragStop={(_, noeud, deplaces) =>
             modifier(deplacer(doc, new Map([noeud, ...deplaces].map((n) => [n.id, n.position]))))
           }
           onNodeClick={(e, noeud) => {
+            if (animation) return noeud.type === 'composant' ? setSelection(noeud.id) : undefined
             if (aPoser) return poser(e.clientX, e.clientY)
             // Toucher un point de raccordement sert à relier, pas à ouvrir les réglages.
             if (noeud.type !== 'composant' || (e.target as HTMLElement).closest('.react-flow__handle')) return
@@ -199,6 +261,7 @@ function Atelier({ projet, projets, etat }: Props) {
             setPalette(false)
           }}
           onEdgeClick={(_, liaison) => {
+            if (animation) return
             setSelection(liaison.id)
             setPalette(false)
           }}
@@ -222,9 +285,19 @@ function Atelier({ projet, projets, etat }: Props) {
           maxZoom={3}
         >
           <Background gap={GRILLE * 2} />
-          <Controls showInteractive={false} position="bottom-left" />
+          <Controls showInteractive={false} position={animation ? 'top-left' : 'bottom-left'} />
         </ReactFlow>
-        {palette && (
+        {animation && (
+          <div className="bas">
+            {visiteOuverte ? (
+              <Visite doc={doc} etapeCourante={setEtapeVisite} fermer={() => setVisiteOuverte(false)} />
+            ) : (
+              selection && <FicheAnimation doc={doc} sim={sim} id={selection} agir={anim.agir} fermer={() => setSelection(null)} />
+            )}
+            <Journal journal={anim.journal} />
+          </div>
+        )}
+        {!animation && palette && (
           <Palette
             domaine={doc.domaine}
             fermer={() => setPalette(false)}
@@ -234,8 +307,8 @@ function Atelier({ projet, projets, etat }: Props) {
             }}
           />
         )}
-        {selection && <Fiche doc={doc} id={selection} modifier={modifier} fermer={() => setSelection(null)} />}
-        {doc.composants.length === 0 && !aPoser && !palette && <p className="vide">Touchez « + Symbole » pour commencer.</p>}
+        {!animation && selection && <Fiche doc={doc} id={selection} modifier={modifier} fermer={() => setSelection(null)} />}
+        {!animation && doc.composants.length === 0 && !aPoser && !palette && <p className="vide">Touchez « + Symbole » pour commencer.</p>}
       </div>
     </div>
   )

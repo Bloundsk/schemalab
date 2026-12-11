@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react'
 import type { Domaine } from '../model/schemaDoc.ts'
+import type { EtatComposant } from '../simulation/types.ts'
+
+/** Aspect du composant pendant l'animation (contact fermé, vérin sorti…). */
+export type Anim = EtatComposant | undefined
 
 export type Cote = 'haut' | 'bas' | 'gauche' | 'droite'
 
@@ -31,7 +35,7 @@ export interface Symbole {
   proprietes: ChampPropriete[]
   taille(p: Proprietes): { l: number; h: number }
   broches(p: Proprietes): Broche[]
-  dessin(p: Proprietes): ReactNode
+  dessin(p: Proprietes, a?: Anim): ReactNode
 }
 
 interface Options {
@@ -46,7 +50,7 @@ export function fabrique(domaine: Domaine) {
     prefixe: string,
     [l, h]: [number, number],
     broches: Broche[],
-    dessin: ReactNode | ((p: Proprietes) => ReactNode),
+    dessin: ReactNode | ((p: Proprietes, a?: Anim) => ReactNode),
     options: Options = {},
   ): Symbole {
     return {
