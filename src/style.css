@@ -118,3 +118,34 @@ button.danger { color: #dc2626; }
 .visite-carte { display: flex; flex-direction: column; gap: .5rem; }
 .visite-carte p { margin: 0; }
 .visite-carte .rang { font-size: .8rem; opacity: .7; }
+
+/* --- Programme d'automate --- */
+.programme-vue { position: absolute; inset: 0; z-index: 15; overflow: auto; padding: .5rem .75rem 4rem; background: Canvas; }
+.programme h3 { margin: .25rem 0 .5rem; }
+.programme h3 small { font-weight: 400; opacity: .7; }
+.programme h4 { margin: 0 0 .25rem; opacity: 1; font-size: .9rem; }
+.defile { overflow-x: auto; max-width: 100%; }
+.reseau { margin-bottom: 1rem; border: 1px solid #8886; border-radius: .5rem; padding: .5rem; }
+.barre-edition { display: flex; flex-direction: column; gap: .5rem; margin: .5rem 0; }
+.panneau-edition { display: flex; flex-direction: column; gap: .5rem; border-top: 1px solid #8886; padding-top: .5rem; margin-top: .25rem; }
+.panneau-edition h4 { margin: 0; }
+.champ { display: flex; flex-direction: column; gap: .15rem; font-size: .85rem; }
+.champ input, .champ select { padding: .4rem; }
+.champ.large { width: 100%; }
+.carte-es { border: 1px solid #8886; border-radius: .5rem; padding: .5rem; margin-bottom: 1rem; }
+.carte-es summary { cursor: pointer; font-weight: 600; }
+.table-es { border-collapse: collapse; font-size: .85rem; width: 100%; }
+.table-es th, .table-es td { border-bottom: 1px solid #8884; padding: .25rem .4rem; text-align: left; vertical-align: top; white-space: nowrap; }
+.table-es td .champ { font-size: 0; }
+.table-es td .champ input { font-size: .85rem; min-width: 7rem; }
+.table-es td button { padding: .2rem .6rem; min-height: 2rem; }
+.cache { position: absolute; left: -9999px; }
+.voyant-es { font-variant-numeric: tabular-nums; }
+.voyant-es.allume { color: #16a34a; font-weight: 700; }
+.journal-programme { margin-bottom: .75rem; font-size: .9rem; }
+.editeur header { flex-wrap: wrap; }
+.aide-programme { font-size: .85rem; }
+.barre-es { position: sticky; top: -.5rem; z-index: 3; display: flex; flex-wrap: wrap; gap: .3rem; padding: .4rem 0; margin: 0 0 .5rem; background: Canvas; border-bottom: 1px solid #8886; }
+.puce { display: inline-flex; align-items: center; gap: .25rem; min-height: 2.2rem; padding: .2rem .6rem; border-radius: 1rem; border: 1px solid #888; background: transparent; color: inherit; font-size: .85rem; white-space: nowrap; }
+.puce.vrai { background: #16a34a33; border-color: #16a34a; font-weight: 600; }
+button.puce { cursor: pointer; }

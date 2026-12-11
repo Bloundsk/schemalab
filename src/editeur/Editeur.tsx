@@ -20,6 +20,7 @@ import { trouverSymbole } from '../symboles/index.ts'
 import { Fiche } from './Fiche.tsx'
 import { annuler, appliquer, debuter, retablir } from './historique.ts'
 import { mesures } from './mesures.ts'
+import { NouveauProgramme, Programme } from '../automate/Programme.tsx'
 import { Commandes, FicheAnimation, Journal, Mention, Visite } from './Animation.tsx'
 import { Liaison, couleurDe, type LiaisonArete } from './Liaison.tsx'
 import { Noeud, type NoeudComposant } from './Noeud.tsx'
@@ -84,9 +85,13 @@ function Atelier({ projet, projets, etat }: Props) {
   const [palette, setPalette] = useState(false)
   const [aPoser, setAPoser] = useState<string | null>(null)
   const [animation, setAnimation] = useState(false)
+  const [vueProgramme, setVueProgramme] = useState(false)
+  // Un projet « Automate » n'a pas de schéma à dessiner : son programme est toujours affiché et simulé.
+  const seul = doc.domaine === 'automate'
+  const anime = animation || seul
   const [visiteOuverte, setVisiteOuverte] = useState(false)
   const [etapeVisite, setEtapeVisite] = useState<string | null>(null)
-  const anim = useAnimation(doc, animation)
+  const anim = useAnimation(doc, anime)
   const [noeuds, setNoeuds] = useState<Noeuds>(() => noeudsDe(doc, null))
   const { screenToFlowPosition, fitView } = useReactFlow()
 
@@ -190,6 +195,10 @@ function Atelier({ projet, projets, etat }: Props) {
           <>
             <button className="discret" aria-label="Annuler" title="Annuler (Ctrl+Z)" disabled={!historique.passe.length} onClick={() => setHistorique(annuler)}>↶</button>
             <button className="discret" aria-label="Rétablir" title="Rétablir (Ctrl+Y)" disabled={!historique.futur.length} onClick={() => setHistorique(retablir)}>↷</button>
+          </>
+        )}
+        {!animation && !seul && (
+          <>
             <button
               onClick={() => {
                 setPalette(!palette)
@@ -201,14 +210,19 @@ function Atelier({ projet, projets, etat }: Props) {
             </button>
           </>
         )}
-        {doc.domaine !== 'automate' && (
+        {doc.domaine === 'electrique' && (doc.programme || !animation) && (
+          <button className={vueProgramme ? '' : 'discret'} aria-pressed={vueProgramme} onClick={() => setVueProgramme(!vueProgramme)}>
+            {vueProgramme ? 'Schéma' : 'Programme'}
+          </button>
+        )}
+        {!seul && (
           <button className={animation ? 'discret' : ''} aria-pressed={animation} onClick={() => changerMode(!animation)}>
             {animation ? 'Dessiner' : 'Animer'}
           </button>
         )}
       </header>
-      {animation && <Mention />}
-      {animation && (
+      {anime && <Mention automate={seul || vueProgramme} />}
+      {anime && (
         <Commandes
           sim={sim}
           lecture={anim.lecture}
@@ -216,7 +230,8 @@ function Atelier({ projet, projets, etat }: Props) {
           evenementSuivant={anim.evenementSuivant}
           remettre={anim.remettre}
           visiteOuverte={visiteOuverte}
-          surVisite={() => setVisiteOuverte(!visiteOuverte)}
+          surVisite={seul ? undefined : () => setVisiteOuverte(!visiteOuverte)}
+          avancerTemps={sim.automate ? () => anim.avancerMs(1000) : undefined}
         />
       )}
 
@@ -285,8 +300,23 @@ function Atelier({ projet, projets, etat }: Props) {
           maxZoom={3}
         >
           <Background gap={GRILLE * 2} />
-          <Controls showInteractive={false} position={animation ? 'top-left' : 'bottom-left'} />
+          <Controls showInteractive={false} position={animation ? 'top-right' : 'bottom-left'} />
         </ReactFlow>
+        {(seul || vueProgramme) && (
+          <div className="programme-vue">
+            {doc.programme ? (
+              <Programme
+                doc={doc}
+                modifierProgramme={animation || seul ? (seul ? (p) => modifier({ ...doc, programme: p }) : undefined) : (p) => modifier({ ...doc, programme: p })}
+                sim={anime ? sim.automate : null}
+                surEntree={seul ? anim.basculerEntree : undefined}
+                journal={anime ? anim.journal : undefined}
+              />
+            ) : (
+              <NouveauProgramme doc={doc} creer={(p) => modifier({ ...doc, programme: p })} />
+            )}
+          </div>
+        )}
         {animation && (
           <div className="bas">
             {visiteOuverte ? (

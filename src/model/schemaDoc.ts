@@ -1,7 +1,8 @@
 // Format pivot de l'appli. Toute évolution = nouveau numéro de version + migration dans `lireSchemaDoc`.
 import { z } from 'zod'
+import { programme } from './programme.ts'
 
-export const VERSION_SCHEMA = 1
+export const VERSION_SCHEMA = 2
 
 export const DOMAINES = ['electrique', 'hydraulique', 'electronique', 'automate'] as const
 export const NOMS_DOMAINES: Record<Domaine, string> = {
@@ -39,21 +40,6 @@ const liaison = z.object({
   vers: extremite,
   nature: z.enum(NATURES),
   confiance,
-})
-
-const entreeSortie = z.object({
-  adresse: z.string().max(32),
-  sens: z.enum(['entree', 'sortie']),
-  /** Repère du composant relié dans le schéma électrique. */
-  repere: z.string().max(32).optional(),
-  commentaire: texte.optional(),
-})
-
-// Le contenu des réseaux sera précisé en phase 3 (nouvelle version du format).
-const programme = z.object({
-  langage: z.enum(['ladder', 'fbd', 'grafcet']),
-  entreesSorties: z.array(entreeSortie).max(500),
-  reseaux: z.array(z.unknown()).max(500),
 })
 
 const annotation = z.object({ id, texte: z.string().max(1000), x: coordonnee, y: coordonnee, confiance })
@@ -101,6 +87,17 @@ export class VersionTropRecente extends Error {
 export function lireSchemaDoc(donnees: unknown): SchemaDoc {
   const version = (donnees as { version?: unknown } | null)?.version
   if (typeof version === 'number' && version > VERSION_SCHEMA) throw new VersionTropRecente()
-  // Version 1 : première version, aucune migration à appliquer pour l'instant.
-  return schemaDoc.parse(donnees)
+  return schemaDoc.parse(migrer(donnees))
+}
+
+/** Version 1 → 2 : le programme d'automate prend sa forme définitive (réseaux, blocs, étapes). */
+function migrer(donnees: unknown): unknown {
+  const doc = donnees as { version?: unknown; programme?: { langage?: unknown; entreesSorties?: unknown } | null } | null
+  if (!doc || typeof doc !== 'object' || doc.version !== 1) return donnees
+  const ancien = doc.programme
+  return {
+    ...doc,
+    version: 2,
+    programme: ancien ? { langage: ancien.langage, modele: 'crouzet', entreesSorties: ancien.entreesSorties ?? [] } : null,
+  }
 }

@@ -3,10 +3,14 @@ import { alimentation } from './alimentation.ts'
 import { commandeAutomate } from './commandeAutomate.ts'
 import { etoileTriangle } from './etoileTriangle.ts'
 import { presse } from './presse.ts'
+import { fbdMarcheArret, grafcetVerin, ladderMarcheArret } from './automates.ts'
 
 export const exemples: { nom: string; description: string; creer: () => ContenuProjet }[] = [
   { nom: 'Démarrage étoile-triangle', description: 'Électrique : moteur, protections et arrêt d’urgence', creer: etoileTriangle },
   { nom: 'Commande 24 V avec automate', description: 'Électrique : boutons, capteur, contacteur et voyants', creer: commandeAutomate },
   { nom: 'Presse hydraulique', description: 'Hydraulique : vérin, distributeur 4/3, accumulateur', creer: presse },
   { nom: 'Alimentation 24 V', description: 'Électronique : régulateur, fusible et LED témoin', creer: alimentation },
+  { nom: 'Marche/arrêt en Ladder', description: 'Automate : auto-maintien et temporisation (gabarit type Siemens)', creer: ladderMarcheArret },
+  { nom: 'Marche/arrêt en FBD', description: 'Automate : les mêmes blocs ET, OU et temporisation (gabarit type Crouzet)', creer: fbdMarcheArret },
+  { nom: 'Aller-retour d’un vérin en Grafcet', description: 'Automate : trois étapes, deux fins de course', creer: grafcetVerin },
 ]

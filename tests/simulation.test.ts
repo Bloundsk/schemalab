@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { alimentation } from '../src/exemples/alimentation.ts'
+import { fbdMarcheArret, grafcetVerin, ladderMarcheArret } from '../src/exemples/automates.ts'
 import { commandeAutomate } from '../src/exemples/commandeAutomate.ts'
 import { etoileTriangle } from '../src/exemples/etoileTriangle.ts'
 import { plan } from '../src/exemples/plan.ts'
@@ -195,5 +196,100 @@ describe('interactions', () => {
     expect(interaction(trouver(doc, 'arret-urgence'))?.genre).toBe('bascule')
     expect(interaction(trouver(doc, 'fusible'))).toBeNull()
     expect(interaction(trouver(presse().doc, 'distributeur-43-electrique'))?.etats).toEqual(['repos', 'gauche', 'droite'])
+  })
+})
+
+describe('simulation : automate relié au schéma électrique', () => {
+  const { doc } = commandeAutomate()
+  const bobine = trouver(doc, 'bobine-contacteur', '-K2')
+  const voyant = (repere: string) => trouver(doc, 'voyant', repere)
+  const toucher = (s: Sim, type: string, repere: string, etat: string) => changer(s, doc, trouver(doc, type, repere).id, etat)
+
+  it('au départ, les entrées au repos (arrêts câblés NF) sont vraies, les autres fausses', () => {
+    const s = creerSim(doc)
+    expect(s.automate!.entrees).toEqual({ I1: true, I2: true, I3: false, I4: false })
+    expect(s.automate!.sorties).toEqual({ Q1: false, Q2: false, Q3: false })
+    expect(s.composants[bobine.id]!.actif).toBe(false)
+    expect(s.alertes).toEqual([])
+  })
+
+  it('Marche : l’automate lit I3, commande Q1, le contacteur s’alimente et le maintien le garde', () => {
+    let s = toucher(creerSim(doc), 'bp-no', '-S3', 'appuye')
+    expect(s.automate!.entrees.I3).toBe(true)
+    expect(s.composants[bobine.id]!.actif).toBe(false) // pas avant le prochain cycle
+    s = avancer(s, doc, 100)
+    expect(s.automate!.sorties.Q1).toBe(true)
+    expect(s.composants[bobine.id]!.actif).toBe(true)
+    expect(s.composants[voyant('-P1').id]!.actif).toBe(true)
+    expect(s.phrases.join(' ')).toContain('active la sortie Q1')
+    s = avancer(toucher(s, 'bp-no', '-S3', 'repos'), doc, 200)
+    expect(s.composants[bobine.id]!.actif).toBe(true)
+  })
+
+  it('sans pièce détectée pendant 3 s, le voyant défaut s’allume ; avec la pièce, non', () => {
+    let s = avancer(toucher(creerSim(doc), 'bp-no', '-S3', 'appuye'), doc, 100)
+    s = toucher(s, 'bp-no', '-S3', 'repos')
+    s = avancer(s, doc, 2800)
+    expect(s.composants[voyant('-P2').id]!.actif).toBeFalsy()
+    s = avancer(s, doc, 500)
+    expect(s.composants[voyant('-P2').id]!.actif).toBe(true)
+    s = avancer(toucher(s, 'capteur-inductif', '-B1', 'detecte'), doc, 100)
+    expect(s.composants[voyant('-P2').id]!.actif).toBe(false)
+  })
+
+  it('Arrêt coupe le moteur ; l’arrêt d’urgence coupe aussi les sorties par le câblage, sans attendre le programme', () => {
+    const marche = () => avancer(toucher(creerSim(doc), 'bp-no', '-S3', 'appuye'), doc, 200)
+    let s = avancer(toucher(marche(), 'bp-nf', '-S2', 'appuye'), doc, 100)
+    expect(s.automate!.sorties.Q1).toBe(false)
+    expect(s.composants[bobine.id]!.actif).toBe(false)
+    s = marche()
+    expect(s.composants[bobine.id]!.actif).toBe(true)
+    // Les deux contacts de l'arrêt d'urgence bougent ensemble : le contacteur retombe tout de suite, sans nouveau cycle.
+    s = toucher(s, 'arret-urgence', '-S1', 'enfonce')
+    expect(s.composants[bobine.id]!.actif).toBe(false)
+    expect(s.automate!.entrees.I1).toBe(false)
+  })
+
+  it('« Étape suivante » avance d’un seul cycle', () => {
+    const s = prochainEvenement(creerSim(doc), doc)
+    expect(s.automate!.etat.cycles).toBe(1)
+  })
+})
+
+describe('simulation : automate seul', () => {
+  it('Ladder : toucher Marche allume Q0.0 puis le voyant après 5 s ; Arrêt coupe', () => {
+    const { doc } = ladderMarcheArret()
+    let s = creerSim(doc)
+    expect(s.automate!.entrees['I0.1']).toBe(false) // l'arrêt NF est ici une entrée à activer : « vrai tant qu'on n'appuie pas »
+    s = changer(s, doc, 'E:I0.1', 'on')
+    s = avancer(changer(s, doc, 'E:I0.0', 'on'), doc, 100)
+    expect(s.automate!.sorties['Q0.0']).toBe(true)
+    s = avancer(changer(s, doc, 'E:I0.0', 'off'), doc, 4800)
+    expect(s.automate!.sorties['Q0.1']).toBe(false)
+    s = avancer(s, doc, 400)
+    expect(s.automate!.sorties['Q0.1']).toBe(true)
+    s = avancer(changer(s, doc, 'E:I0.1', 'off'), doc, 100)
+    expect(s.automate!.sorties['Q0.0']).toBe(false)
+    expect(s.phrases.join(' ')).toContain('coupe la sortie Q0.0')
+  })
+
+  it('FBD : même comportement que le Ladder', () => {
+    const { doc } = fbdMarcheArret()
+    let s = changer(creerSim(doc), doc, 'E:I2', 'on')
+    s = avancer(changer(s, doc, 'E:I1', 'on'), doc, 100)
+    s = avancer(changer(s, doc, 'E:I1', 'off'), doc, 5200)
+    expect(s.automate!.sorties).toEqual({ Q1: true, Q2: true })
+  })
+
+  it('Grafcet : un cycle complet et les phrases d’étapes', () => {
+    const { doc } = grafcetVerin()
+    let s = changer(creerSim(doc), doc, 'E:I3', 'on')
+    s = avancer(changer(s, doc, 'E:I1', 'on'), doc, 100)
+    expect(s.automate!.sorties.Q1).toBe(true)
+    expect(s.phrases.join(' ')).toContain('l’étape 1 (Sortie) devient active')
+    s = avancer(changer(changer(changer(s, doc, 'E:I1', 'off'), doc, 'E:I3', 'off'), doc, 'E:I2', 'on'), doc, 1200)
+    expect(s.automate!.sorties).toMatchObject({ Q1: false, Q2: true })
+    s = avancer(changer(changer(s, doc, 'E:I2', 'off'), doc, 'E:I3', 'on'), doc, 200)
+    expect(s.automate!.etat.etapes.e0!.active).toBe(true)
   })
 })

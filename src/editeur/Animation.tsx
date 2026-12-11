@@ -10,11 +10,15 @@ import { creerVisite } from '../simulation/visite.ts'
 import { mesures } from './mesures.ts'
 
 /** Mention obligatoire, toujours visible pendant l'animation. */
-export function Mention() {
+export function Mention({ automate }: { automate?: boolean }) {
   return (
     <p className="mention" role="note">
       {MENTION}
-      <small>Fils rouges : + ou pression · bleus : 0 V ou retour · orange : alternatif. Les billes montrent le sens de circulation.</small>
+      {automate ? (
+        <small>Un arrêt d’urgence ou une sécurité se câble toujours en dehors du programme : on ne le contourne, ne le force et ne le shunte jamais.</small>
+      ) : (
+        <small>Fils rouges : + ou pression · bleus : 0 V ou retour · orange : alternatif. Les billes montrent le sens de circulation.</small>
+      )}
     </p>
   )
 }
@@ -26,17 +30,20 @@ interface CommandesProps {
   evenementSuivant: () => void
   remettre: () => void
   visiteOuverte: boolean
-  surVisite: () => void
+  surVisite?: () => void
+  /** Présent si un programme d'automate tourne : avance le temps d'une seconde. */
+  avancerTemps?: () => void
 }
 
-export function Commandes({ sim, lecture, surLecture, evenementSuivant, remettre, visiteOuverte, surVisite }: CommandesProps) {
+export function Commandes({ sim, lecture, surLecture, evenementSuivant, remettre, visiteOuverte, surVisite, avancerTemps }: CommandesProps) {
   return (
     <>
       <div className="commandes ligne">
         <button className="discret" aria-pressed={!lecture} onClick={() => surLecture(!lecture)}>{lecture ? 'Pause' : 'Lecture'}</button>
-        <button className="discret" disabled={sim.prochain === null} onClick={evenementSuivant} title="Saute jusqu’à la prochaine temporisation ou la fin de course d’un vérin">Étape suivante</button>
+        <button className="discret" disabled={sim.prochain === null} onClick={evenementSuivant} title={sim.automate ? 'Exécute un seul cycle d’automate' : 'Saute jusqu’à la prochaine temporisation ou la fin de course d’un vérin'}>{sim.automate ? 'Un cycle' : 'Étape suivante'}</button>
+        {avancerTemps && <button className="discret" onClick={avancerTemps} title="Fait tourner l’automate pendant une seconde">+ 1 s</button>}
         <button className="discret" onClick={remettre}>Remettre à zéro</button>
-        <button className="discret" aria-pressed={visiteOuverte} onClick={surVisite}>Visite guidée</button>
+        {surVisite && <button className="discret" aria-pressed={visiteOuverte} onClick={surVisite}>Visite guidée</button>}
       </div>
       {sim.alertes.map((a) => (
         <p key={a} className="alerte" role="alert">{a}</p>

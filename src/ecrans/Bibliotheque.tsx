@@ -5,10 +5,11 @@ import { creerProjet, exporterProjet, importerProjet, modifierProjet } from '../
 import { ouvrirProjet } from '../lib/route.ts'
 import { fermerSession } from '../lib/session.ts'
 import type { EtatSynchro } from '../lib/useSynchro.ts'
+import { LANGAGES, MODELES, NOMS_LANGAGES, NOMS_MODELES, programmeVide, type Langage, type Modele } from '../model/programme.ts'
 import { NOMS_DOMAINES, schemaVide, type Domaine } from '../model/schemaDoc.ts'
 import { Inviter } from './Inviter.tsx'
 
-const DOMAINES_DESSIN: Domaine[] = ['electrique', 'hydraulique', 'electronique']
+const DOMAINES_CREATION: Domaine[] = ['electrique', 'hydraulique', 'electronique', 'automate']
 
 const sansAccents = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -104,11 +105,15 @@ function Nouveau({ moi, machines }: { moi: Moi; machines: string[] }) {
   const [nom, setNom] = useState('')
   const [machine, setMachine] = useState('')
   const [domaine, setDomaine] = useState<Domaine>('electrique')
+  const [langage, setLangage] = useState<Langage>('ladder')
+  const [modele, setModele] = useState<Modele>('crouzet')
+  const [entrees, setEntrees] = useState(4)
+  const [sorties, setSorties] = useState(4)
 
   async function creer(e: FormEvent) {
     e.preventDefault()
     if (!nom.trim()) return
-    ouvrirProjet(await creerProjet(base, moi.id, { nom: nom.trim(), machine: machine.trim(), doc: schemaVide(domaine) }))
+    ouvrirProjet(await creerProjet(base, moi.id, { nom: nom.trim(), machine: machine.trim(), doc: domaine === 'automate' ? { ...schemaVide('automate'), programme: programmeVide(langage, modele, entrees, sorties) } : schemaVide(domaine) }))
   }
 
   return (
@@ -130,11 +135,41 @@ function Nouveau({ moi, machines }: { moi: Moi; machines: string[] }) {
       <label>
         Domaine
         <select value={domaine} onChange={(e) => setDomaine(e.target.value as Domaine)}>
-          {DOMAINES_DESSIN.map((d) => (
+          {DOMAINES_CREATION.map((d) => (
             <option key={d} value={d}>{NOMS_DOMAINES[d]}</option>
           ))}
         </select>
       </label>
+      {domaine === 'automate' && (
+        <>
+          <label>
+            Langage
+            <select value={langage} onChange={(e) => setLangage(e.target.value as Langage)}>
+              {LANGAGES.map((l) => (
+                <option key={l} value={l}>{NOMS_LANGAGES[l]}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Gabarit
+            <select value={modele} onChange={(e) => setModele(e.target.value as Modele)}>
+              {MODELES.map((m) => (
+                <option key={m} value={m}>{NOMS_MODELES[m]}</option>
+              ))}
+            </select>
+          </label>
+          <div className="ligne">
+            <label>
+              Entrées
+              <input type="number" min={1} max={64} value={entrees} onChange={(e) => setEntrees(Math.min(64, Math.max(1, +e.target.value || 1)))} />
+            </label>
+            <label>
+              Sorties
+              <input type="number" min={1} max={64} value={sorties} onChange={(e) => setSorties(Math.min(64, Math.max(1, +e.target.value || 1)))} />
+            </label>
+          </div>
+        </>
+      )}
       <button>Créer</button>
     </form>
   )

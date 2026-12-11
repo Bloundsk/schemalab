@@ -2,7 +2,9 @@ import type { Composant, SchemaDoc } from '../model/schemaDoc.ts'
 import { trouverSymbole } from '../symboles/index.ts'
 import { DUREE_COURSE, simulerHydro } from './hydraulique.ts'
 import { estBobine, estSource, simulerElec } from './electrique.ts'
-import { dureeMs, type Sim } from './types.ts'
+import { cycle, etatInitial, PERIODE_CYCLE_MS, type EtatProgramme } from '../automate/executer.ts'
+import type { Programme } from '../model/programme.ts'
+import { dureeMs, type Sim, type SimAutomate } from './types.ts'
 
 export type { Sim } from './types.ts'
 
@@ -36,7 +38,16 @@ export function interaction(c: Composant): Interaction | null {
 }
 
 /** Tout ce qui définit une situation, avant calcul. */
-type Base = Pick<Sim, 'commandes' | 'minuteurs' | 'excites' | 'positions' | 'charges'>
+type Base = Pick<Sim, 'commandes' | 'minuteurs' | 'excites' | 'positions' | 'charges'> & { automate?: Pick<SimAutomate, 'etat'> }
+
+/** Préfixe des commandes qui actionnent une entrée d'automate seul (sans schéma électrique) : « E:I1 ». */
+export const PREFIXE_ENTREE = 'E:'
+
+const cleBorne = (e: { borne?: { composant: string; broche: string } }) => (e.borne ? `${e.borne.composant}:${e.borne.broche}` : null)
+
+function sorties(prog: Programme, etat: EtatProgramme): Record<string, boolean> {
+  return Object.fromEntries(prog.entreesSorties.filter((x) => x.sens === 'sortie').map((x) => [x.adresse, !!etat.vars[x.adresse]]))
+}
 
 function resoudre(doc: SchemaDoc, base: Base): Sim {
   let minuteurs = base.minuteurs
@@ -51,6 +62,7 @@ function resoudre(doc: SchemaDoc, base: Base): Sim {
       .filter((t) => t > 0)
     return {
       ...base,
+      automate: undefined,
       charges: r.charges,
       composants: r.composants,
       liaisons: r.liaisons,
@@ -60,7 +72,10 @@ function resoudre(doc: SchemaDoc, base: Base): Sim {
     }
   }
   if (doc.domaine === 'electrique' || doc.domaine === 'electronique') {
-    let r = simulerElec(doc, { commandes: base.commandes, excites: base.excites, minuteurs })
+    const prog = doc.programme
+    const etatProg = prog ? (base.automate?.etat ?? etatInitial(prog)) : null
+    const sortiesAuto = prog && etatProg ? Object.fromEntries(prog.entreesSorties.flatMap((x) => (x.sens === 'sortie' && cleBorne(x) && etatProg.vars[x.adresse] ? [[cleBorne(x)!, true]] : []))) : undefined
+    let r = simulerElec(doc, { commandes: base.commandes, excites: base.excites, minuteurs, sortiesAuto })
     // Une temporisation coupée repart de zéro, et ses contacts reviennent aussitôt.
     for (let tour = 0; tour < 5; tour++) {
       const remis = { ...minuteurs }
@@ -70,33 +85,50 @@ function resoudre(doc: SchemaDoc, base: Base): Sim {
       }
       if (!change) break
       minuteurs = remis
-      r = simulerElec(doc, { commandes: base.commandes, excites: r.excites, minuteurs })
+      r = simulerElec(doc, { commandes: base.commandes, excites: r.excites, minuteurs, sortiesAuto })
     }
+    const automate = prog && etatProg ? { etat: etatProg, entrees: Object.fromEntries(prog.entreesSorties.flatMap((x) => (x.sens === 'entree' && cleBorne(x) ? [[x.adresse, !!r.entreesAuto[cleBorne(x)!]]] : []))), sorties: sorties(prog, etatProg) } : undefined
     return {
       ...base,
       minuteurs,
       excites: r.excites,
       composants: r.composants,
       liaisons: r.liaisons,
-      alertes: r.alertes,
-      prochain: r.restants.length ? Math.min(...r.restants) : null,
+      alertes: [...r.alertes, ...(etatProg?.alertes ?? [])],
+      prochain: prog ? Math.min(PERIODE_CYCLE_MS, ...r.restants) : r.restants.length ? Math.min(...r.restants) : null,
       phrases: [],
+      automate,
     }
   }
-  return { ...base, composants: {}, liaisons: {}, alertes: [], prochain: null, phrases: [] }
+  if (doc.domaine === 'automate' && doc.programme) {
+    const prog = doc.programme
+    const etat = base.automate?.etat ?? etatInitial(prog)
+    const entrees = Object.fromEntries(prog.entreesSorties.filter((x) => x.sens === 'entree').map((x) => [x.adresse, base.commandes[PREFIXE_ENTREE + x.adresse] === 'on']))
+    return { ...base, composants: {}, liaisons: {}, alertes: etat.alertes, prochain: PERIODE_CYCLE_MS, phrases: [], automate: { etat, entrees, sorties: sorties(prog, etat) } }
+  }
+  return { ...base, automate: undefined, composants: {}, liaisons: {}, alertes: [], prochain: null, phrases: [] }
 }
 
 export function creerSim(doc: SchemaDoc): Sim {
-  return resoudre(doc, { commandes: {}, minuteurs: {}, excites: {}, positions: {}, charges: {} })
+  return resoudre(doc, { commandes: {}, minuteurs: {}, excites: {}, positions: {}, charges: {}, automate: doc.programme ? { etat: etatInitial(doc.programme) } : undefined })
 }
 
-const baseDe = (s: Sim): Base => ({ commandes: s.commandes, minuteurs: s.minuteurs, excites: s.excites, positions: s.positions, charges: s.charges })
+const baseDe = (s: Sim): Base => ({ commandes: s.commandes, minuteurs: s.minuteurs, excites: s.excites, positions: s.positions, charges: s.charges, automate: s.automate ? { etat: s.automate.etat } : undefined })
 
 /** L'utilisateur touche un composant. */
 export function changer(sim: Sim, doc: SchemaDoc, id: string, etat: string): Sim {
+  if (id.startsWith(PREFIXE_ENTREE)) {
+    if (sim.commandes[id] === etat) return sim
+    const suivant = resoudre(doc, { ...baseDe(sim), commandes: { ...sim.commandes, [id]: etat } })
+    const entree = doc.programme?.entreesSorties.find((x) => x.adresse === id.slice(PREFIXE_ENTREE.length))
+    return { ...suivant, phrases: [`Vous ${etat === 'on' ? 'activez' : 'désactivez'} l’entrée ${entree?.adresse ?? id}${entree?.commentaire ? ` (${entree.commentaire})` : ''}.`] }
+  }
   const c = doc.composants.find((x) => x.id === id)
   if (!c || sim.commandes[id] === etat) return sim
-  const suivant = resoudre(doc, { ...baseDe(sim), commandes: { ...sim.commandes, [id]: etat } })
+  // Un arrêt d'urgence a plusieurs contacts : ils bougent ensemble.
+  const memes = c.type === 'arret-urgence' && c.repere ? doc.composants.filter((x) => x.type === c.type && x.repere === c.repere).map((x) => x.id) : [id]
+  const commandes = { ...sim.commandes, ...Object.fromEntries(memes.map((m) => [m, etat])) }
+  const suivant = resoudre(doc, { ...baseDe(sim), commandes })
   return { ...suivant, phrases: [phraseCommande(c, etat), ...decrire(sim, suivant, doc)] }
 }
 
@@ -120,7 +152,12 @@ export function avancer(sim: Sim, doc: SchemaDoc, ms: number): Sim {
         positions[c.id] = Math.abs(p - 1) < 1e-6 ? 1 : Math.abs(p) < 1e-6 ? 0 : Math.min(1, Math.max(0, p))
       }
     }
-    const suivant = resoudre(doc, { ...base, minuteurs, positions })
+    let suivant = resoudre(doc, { ...base, minuteurs, positions })
+    if (doc.programme && suivant.automate) {
+      // Un cycle d'automate : il lit les entrées telles que le schéma les présente, puis commande les sorties.
+      const etat = cycle(doc.programme, suivant.automate.etat, suivant.automate.entrees, pas)
+      suivant = resoudre(doc, { ...baseDe(suivant), automate: { etat } })
+    }
     phrases.push(...decrire(courant, suivant, doc))
     courant = suivant
   }
@@ -211,6 +248,20 @@ export function decrire(avant: Sim, apres: Sim, doc: SchemaDoc): string[] {
       case 'distributeur-42-manuel': case 'distributeur-42-electrique': case 'distributeur-43-manuel': case 'distributeur-43-electrique':
         if (a.texte !== b.texte && b.texte) phrases.push(`Le distributeur ${n} passe en position « ${b.texte} ».`)
         break
+    }
+  }
+  if (doc.programme && avant.automate && apres.automate) {
+    const prog = doc.programme
+    for (const x of prog.entreesSorties) {
+      if (x.sens !== 'sortie') continue
+      const a = !!avant.automate.sorties[x.adresse]
+      const b = !!apres.automate.sorties[x.adresse]
+      if (a !== b) phrases.push(`L’automate ${b ? 'active' : 'coupe'} la sortie ${x.adresse}${x.commentaire ? ` (${x.commentaire})` : x.repere ? ` (${x.repere})` : ''}.`)
+    }
+    for (const s of prog.etapes) {
+      const a = !!avant.automate.etat.etapes[s.id]?.active
+      const b = !!apres.automate.etat.etapes[s.id]?.active
+      if (a !== b) phrases.push(`Grafcet : l’étape ${s.numero}${s.nom ? ` (${s.nom})` : ''} ${b ? 'devient active' : 'se désactive'}.`)
     }
   }
   for (const al of apres.alertes) if (!avant.alertes.includes(al)) phrases.push(`⚠ ${al}`)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SchemaDoc } from '../model/schemaDoc.ts'
-import { avancer, changer, creerSim, interaction, prochainEvenement, type Sim } from '../simulation/index.ts'
+import { avancer, changer, creerSim, interaction, PREFIXE_ENTREE, prochainEvenement, type Sim } from '../simulation/index.ts'
 import type { Phase } from './Noeud.tsx'
 
 /** Temps minimum pendant lequel un bouton poussoir reste visiblement enfoncé. */
@@ -45,7 +45,7 @@ export function useAnimation(doc: SchemaDoc, actif: boolean) {
     let dernier = performance.now()
     const horloge = setInterval(() => {
       const maintenant = performance.now()
-      const ecoule = Math.min(maintenant - dernier, 500)
+      const ecoule = Math.round(Math.min(maintenant - dernier, 500))
       dernier = maintenant
       if (ref.current.prochain !== null) mettre(avancer(ref.current, doc, ecoule))
     }, 100)
@@ -83,6 +83,12 @@ export function useAnimation(doc: SchemaDoc, actif: boolean) {
   )
 
   const evenementSuivant = useCallback(() => mettre(prochainEvenement(ref.current, doc)), [doc, mettre])
+  const avancerMs = useCallback((ms: number) => mettre(avancer(ref.current, doc, ms)), [doc, mettre])
+  /** Automate seul : touche une entrée (vrai ↔ faux). */
+  const basculerEntree = useCallback(
+    (adresse: string) => mettre(changer(ref.current, doc, PREFIXE_ENTREE + adresse, ref.current.commandes[PREFIXE_ENTREE + adresse] === 'on' ? 'off' : 'on')),
+    [doc, mettre],
+  )
 
-  return { sim, journal, lecture, setLecture, agir, evenementSuivant, remettre }
+  return { sim, journal, lecture, setLecture, agir, evenementSuivant, avancerMs, basculerEntree, remettre }
 }

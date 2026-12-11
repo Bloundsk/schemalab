@@ -1,3 +1,5 @@
+import type { EtatProgramme } from '../automate/executer.ts'
+
 /** Ce que l'utilisateur a réglé en touchant les éléments (id du composant → état choisi). */
 export type Commandes = Record<string, string>
 
@@ -29,7 +31,17 @@ export interface ResultatSim {
   prochain: number | null
 }
 
+/** Programme d'automate en cours d'exécution (schéma électrique relié, ou automate seul). */
+export interface SimAutomate {
+  etat: EtatProgramme
+  /** Entrées vues par le programme, par adresse. */
+  entrees: Record<string, boolean>
+  /** Sorties écrites par le programme, par adresse. */
+  sorties: Record<string, boolean>
+}
+
 export interface Sim extends ResultatSim {
+  automate?: SimAutomate
   commandes: Commandes
   /** Temps écoulé (ms) pour chaque temporisation alimentée. */
   minuteurs: Record<string, number>

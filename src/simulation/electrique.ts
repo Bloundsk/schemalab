@@ -12,6 +12,8 @@ export interface EntreeElec {
   commandes: Commandes
   excites: Record<string, boolean>
   minuteurs: Record<string, number>
+  /** Sorties d'automate activées par le programme : « carte:Q1 » → vrai. */
+  sortiesAuto?: Record<string, boolean>
 }
 export interface SortieElec {
   excites: Record<string, boolean>
@@ -20,6 +22,8 @@ export interface SortieElec {
   alertes: string[]
   /** Temps restant de chaque temporisation en cours. */
   restants: number[]
+  /** Entrées d'automate sous tension : « carte:I1 » → vrai. */
+  entreesAuto: Record<string, boolean>
 }
 
 const BOBINES = new Set(['bobine-contacteur', 'relais', 'bobine-tempo', 'relais-carte', 'module-securite'])
@@ -151,6 +155,11 @@ export function simulerElec(doc: SchemaDoc, entree: EntreeElec): SortieElec {
           case 'connecteur':
             if (estSource(c) && commandes[c.id] !== 'coupe') actuelles.push({ noeud: n('1'), genre: 'pos', nom: `${c.id}+` }, { noeud: n('2'), genre: 'neg', nom: 'GND' })
             break
+          case 'automate-sorties':
+            // La carte n'émet que si elle est alimentée : la coupure câblée de l'arrêt d'urgence reste prioritaire.
+            if (noms(n('L+'), 'pos').size > 0)
+              for (const b of c.broches) if (b.id.startsWith('Q') && entree.sortiesAuto?.[n(b.id)]) actuelles.push({ noeud: n(b.id), genre: 'pos', nom: `${c.id}${b.id}` })
+            break
           case 'masse':
             actuelles.push({ noeud: n('GND'), genre: 'neg', nom: 'GND' })
             break
@@ -233,7 +242,10 @@ export function simulerElec(doc: SchemaDoc, entree: EntreeElec): SortieElec {
         break
       }
     }
-    return { nouveaux, etats, etiquettes, arcs, actifs, alertes }
+    const entreesAuto: Record<string, boolean> = {}
+    for (const c of doc.composants)
+      if (c.type === 'automate-entrees') for (const b of c.broches) if (b.id.startsWith('I')) entreesAuto[noeud(c, b.id)] = noms(noeud(c, b.id), 'pos').size > 0
+    return { nouveaux, etats, etiquettes, arcs, actifs, alertes, entreesAuto }
   }
 
   // Les bobines dépendent d'elles-mêmes (auto-maintien) : on part de l'état précédent et on répète jusqu'à stabilité.
@@ -278,7 +290,7 @@ export function simulerElec(doc: SchemaDoc, entree: EntreeElec): SortieElec {
     .filter((c) => c.type === 'bobine-tempo' && r.nouveaux[c.id])
     .map((c) => dureeMs(c.proprietes.valeur) - (entree.minuteurs[c.id] ?? 0))
     .filter((t) => t > 0)
-  return { excites, composants: r.etats, liaisons, alertes, restants }
+  return { excites, composants: r.etats, liaisons, alertes, restants, entreesAuto: r.entreesAuto }
 }
 
 function racineNet(arcs: Arc[], depart: string): string {
