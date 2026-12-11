@@ -3,7 +3,7 @@ import { exemples } from '../exemples/index.ts'
 import { base, type Moi, type Projet } from '../lib/db.ts'
 import { annuaire, enregistrerNiveau, retirerPartage, type Membre } from '../lib/partage.ts'
 import { creerProjet, exporterProjet, importerProjet, modifierProjet } from '../lib/projets.ts'
-import { ouvrirProjet } from '../lib/route.ts'
+import { ouvrirImport, ouvrirProjet } from '../lib/route.ts'
 import { fermerSession } from '../lib/session.ts'
 import type { EtatSynchro } from '../lib/useSynchro.ts'
 import { LANGAGES, MODELES, NOMS_LANGAGES, NOMS_MODELES, programmeVide, type Langage, type Modele } from '../model/programme.ts'
@@ -58,8 +58,11 @@ export function Bibliotheque({ moi, projets, etat }: { moi: Moi; projets: Projet
 
       <div className="ligne">
         <button onClick={() => setCreation(!creation)}>+ Nouveau schéma</button>
+        <button onClick={ouvrirImport}>Importer une photo ou un PDF</button>
+      </div>
+      <div className="ligne">
         <label className="bouton">
-          Importer un fichier
+          Importer un fichier de projet
           <input type="file" accept=".json,application/json" hidden onChange={(e) => void importer(e)} />
         </label>
       </div>

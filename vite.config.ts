@@ -30,7 +30,14 @@ export default defineConfig({
           { src: 'icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        // Moteurs de l'import (lecture des PDF et des DWG) : trop lourds pour être chargés d'avance,
+        // gardés en mémoire après la première utilisation pour fonctionner ensuite sans réseau.
+        runtimeCaching: [
+          { urlPattern: /\.(?:wasm|mjs)$/, handler: 'CacheFirst', options: { cacheName: 'moteurs-import', expiration: { maxEntries: 6 }, cacheableResponse: { statuses: [0, 200] } } },
+        ],
+      },
     }),
   ],
   test: { include: ['tests/**/*.test.ts'] },

@@ -6,3 +6,9 @@ export function ouvrirProjet(id: string) {
 }
 
 export const retourListe = () => location.replace('#')
+
+// L'écran d'import par relais Claude a sa propre adresse.
+export const lireImport = () => location.hash === '#importer'
+export const ouvrirImport = () => {
+  location.hash = 'importer'
+}

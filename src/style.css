@@ -157,3 +157,20 @@ button.puce { cursor: pointer; }
 .niveau { border: 1px solid #8886; border-radius: .5rem; display: flex; flex-direction: column; gap: .5rem; }
 .niveau label { display: flex; gap: .5rem; align-items: flex-start; }
 .lecture-seule { background: #dbeafe; color: #1e3a8a; padding: .4rem 1rem; margin: 0; font-size: .9rem; }
+
+/* --- Import par relais Claude --- */
+textarea { font: inherit; padding: .6rem; border-radius: .5rem; border: 1px solid #888; background: Canvas; color: CanvasText; width: 100%; box-sizing: border-box; }
+.miniatures { display: flex; flex-wrap: wrap; gap: .5rem; }
+.miniatures figure { margin: 0; width: 9rem; display: flex; flex-direction: column; gap: .25rem; font-size: .75rem; }
+.miniatures img { width: 100%; height: 7rem; object-fit: contain; border: 1px solid #8886; border-radius: .5rem; background: #fff; }
+.element { display: flex; flex-direction: column; gap: .4rem; border: 1px solid #8886; border-left-width: .35rem; border-radius: .5rem; padding: .5rem; }
+.element.doute { border-color: #d97706; background: #fef3c722; }
+.element.choisi { outline: 2px solid #1d4ed8; }
+.element.retire { opacity: .45; }
+.element .erreur, .erreur { color: #dc2626; margin: 0; font-size: .9rem; }
+.doute { color: #b45309; margin: 0; }
+.apercu-zone { position: relative; width: 100%; }
+.apercu-zone img { width: 100%; display: block; border-radius: .5rem; background: #fff; }
+.apercu-zone .cadre { position: absolute; border: 3px solid #dc2626; background: #dc262622; border-radius: .25rem; pointer-events: none; }
+.aide-import details { border-top: 1px solid #8886; padding: .5rem 0; }
+.aide-import summary { cursor: pointer; font-weight: 600; }

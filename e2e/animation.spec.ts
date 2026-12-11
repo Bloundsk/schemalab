@@ -31,7 +31,7 @@ async function ouvrir(page: Page, exemple: RegExp) {
   await page.getByRole('button', { name: 'Animer' }).click()
   await expect(page.getByRole('note')).toContainText('Simulation simplifiée — ne remplace pas un calcul ni la vérification par un professionnel')
   // Les fils restent tracés en mode animation.
-  expect(await page.locator('.react-flow__edge').count()).toBeGreaterThan(5)
+  await expect.poll(() => page.locator('.react-flow__edge').count()).toBeGreaterThan(5)
   await expect(page.locator('.react-flow__edge-path').first()).toBeAttached()
 }
 
@@ -60,8 +60,8 @@ test('presse hydraulique : le distributeur fait sortir le vérin', async ({ page
   await ouvrir(page, /^Presse hydraulique/)
   await page.getByRole('button', { name: 'Pause' }).click()
   const distributeur = page.locator('.react-flow__node', { hasText: '-QM1' }).locator('.composant')
-  const boite = (await distributeur.boundingBox())!
-  await page.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2)
+  // Le clic attend que le nœud ait fini de bouger (cadrage du schéma) avant de se produire.
+  await distributeur.click()
   await expect(page.getByText('Le vérin -MM1 sort.')).toBeAttached()
   await page.getByRole('button', { name: 'Étape suivante' }).click()
   await expect(page.getByText(/Le vérin -MM1 est arrivé en bout de course/)).toBeAttached()
