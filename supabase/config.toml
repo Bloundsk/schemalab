@@ -1,0 +1,9 @@
+[auth]
+enable_signup = false
+
+[auth.email]
+enable_signup = false
+
+# Appelée par une personne qui n'a pas encore de compte : le jeton d'invitation fait foi.
+[functions.accepter-invitation]
+verify_jwt = false
