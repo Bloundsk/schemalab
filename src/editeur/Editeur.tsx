@@ -10,7 +10,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/style.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { base, type Projet } from '../lib/db.ts'
+import { base, type Moi, type Projet } from '../lib/db.ts'
 import { garderVersion, modifierProjet } from '../lib/projets.ts'
 import { ouvrirProjet, retourListe } from '../lib/route.ts'
 import type { EtatSynchro } from '../lib/useSynchro.ts'
@@ -28,11 +28,13 @@ import { Palette } from './Palette.tsx'
 import { interaction, type Sim } from '../simulation/index.ts'
 import { useAnimation } from './useAnimation.ts'
 import { Verification } from './Verification.tsx'
+import { Depannage } from './Depannage.tsx'
 import { verifier } from '../verification/regles.ts'
 import type { Probleme } from '../verification/types.ts'
 
 interface Props {
   projet: Projet
+  moi: Moi
   projets: Projet[]
   etat: EtatSynchro
 }
@@ -81,7 +83,7 @@ function noeudsDe(doc: SchemaDoc, selection: string | null, animation?: Animatio
   ]
 }
 
-function Atelier({ projet, projets, etat }: Props) {
+function Atelier({ projet, projets, etat, moi }: Props) {
   const [historique, setHistorique] = useState(() => debuter(projet.doc))
   const doc = historique.present
   const [selection, setSelection] = useState<string | null>(null)
@@ -92,6 +94,7 @@ function Atelier({ projet, projets, etat }: Props) {
   const [animation, setAnimation] = useState(lecture)
   const [vueProgramme, setVueProgramme] = useState(false)
   const [verif, setVerif] = useState(false)
+  const [depannage, setDepannage] = useState(false)
   const [surlignes, setSurlignes] = useState<string[]>([])
   const [ignores, setIgnores] = useState<Set<string>>(new Set())
   const [avis, setAvis] = useState<Probleme[]>([])
@@ -192,6 +195,7 @@ function Atelier({ projet, projets, etat }: Props) {
     setAPoser(null)
     setVisiteOuverte(false)
     setVerif(false)
+    setDepannage(false)
     setSurlignes([])
   }
 
@@ -230,6 +234,7 @@ function Atelier({ projet, projets, etat }: Props) {
                 setSelection(null)
                 setAPoser(null)
                 setVerif(false)
+                setDepannage(false)
                 setSurlignes([])
               }}
             >
@@ -248,6 +253,7 @@ function Atelier({ projet, projets, etat }: Props) {
             aria-pressed={verif}
             onClick={() => {
               setVerif(!verif)
+              setDepannage(false)
               setSurlignes([])
               setSelection(null)
               setPalette(false)
@@ -255,6 +261,22 @@ function Atelier({ projet, projets, etat }: Props) {
             }}
           >
             Vérifier{aRegarder > 0 && <span className="pastille" aria-label={`${aRegarder} à regarder`}>{aRegarder}</span>}
+          </button>
+        )}
+        {!animation && (
+          <button
+            className={depannage ? '' : 'discret'}
+            aria-pressed={depannage}
+            onClick={() => {
+              setDepannage(!depannage)
+              setVerif(false)
+              setSurlignes([])
+              setSelection(null)
+              setPalette(false)
+              setAPoser(null)
+            }}
+          >
+            Dépanner
           </button>
         )}
         {!seul && !lecture && (
@@ -318,6 +340,7 @@ function Atelier({ projet, projets, etat }: Props) {
             setSelection(noeud.id)
             setPalette(false)
             setVerif(false)
+            setDepannage(false)
             setSurlignes([])
           }}
           onEdgeClick={(_, liaison) => {
@@ -397,7 +420,19 @@ function Atelier({ projet, projets, etat }: Props) {
             }}
           />
         )}
-        {!animation && !verif && selection && <Fiche doc={doc} id={selection} modifier={modifier} fermer={() => setSelection(null)} />}
+        {!animation && depannage && (
+          <Depannage
+            doc={doc}
+            projet={projet}
+            moi={moi}
+            surligner={setSurlignes}
+            fermer={() => {
+              setDepannage(false)
+              setSurlignes([])
+            }}
+          />
+        )}
+        {!animation && !verif && !depannage && selection && <Fiche doc={doc} id={selection} modifier={modifier} fermer={() => setSelection(null)} />}
         {!animation && doc.composants.length === 0 && !aPoser && !palette && <p className="vide">Touchez « + Symbole » pour commencer.</p>}
       </div>
     </div>

@@ -37,7 +37,7 @@ export function Espace({ moi }: { moi: Moi }) {
       <div className="plein">
         <BandeauMiseAJour />
         {/* Une version reçue d'un autre appareil recharge l'éditeur. */}
-        <Editeur key={`${projet.id}:${projet.recuLe ?? ''}`} projet={projet} projets={projets} etat={etat} />
+        <Editeur key={`${projet.id}:${projet.recuLe ?? ''}`} projet={projet} projets={projets} etat={etat} moi={moi} />
       </div>
     )
   }

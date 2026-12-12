@@ -87,6 +87,31 @@ export class Graphe {
     return vus
   }
 
+  /** Plus court chemin (liste de broches) entre un des départs et un des arrivées ; null s'il n'y en a pas. */
+  chemin(departs: Iterable<string>, arrivees: Set<string>): string[] | null {
+    const pere = new Map<string, string | null>()
+    const file: string[] = []
+    for (const d of departs) {
+      pere.set(d, null)
+      file.push(d)
+    }
+    for (let i = 0; i < file.length; i++) {
+      const n = file[i]!
+      if (arrivees.has(n)) {
+        const res: string[] = []
+        for (let x: string | null | undefined = n; x != null; x = pere.get(x)) res.push(x)
+        return res.reverse()
+      }
+      for (const v of this.adj.get(n) ?? []) {
+        if (!pere.has(v)) {
+          pere.set(v, n)
+          file.push(v)
+        }
+      }
+    }
+    return null
+  }
+
   /** Une broche est-elle reliée à au moins une autre ? */
   relie(noeud: string): boolean {
     return (this.adj.get(noeud)?.length ?? 0) > 0

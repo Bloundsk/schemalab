@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { SchemaDoc } from '../model/schemaDoc.ts'
+import type { Intervention } from '../depannage/types.ts'
 
 /** Notes d'essai de la phase 0. Plus affichées, mais on ne supprime pas les données existantes. */
 export interface Note {
@@ -50,6 +51,8 @@ export class BaseLocale extends Dexie {
   notes!: EntityTable<Note, 'id'>
   moi!: EntityTable<Moi, 'cle'>
   projets!: EntityTable<Projet, 'id'>
+  /** Interventions de dépannage : gardées sur l'appareil seulement. */
+  interventions!: EntityTable<Intervention, 'id'>
 
   constructor(nom = 'schemalab') {
     super(nom)
@@ -65,6 +68,7 @@ export class BaseLocale extends Dexie {
             p.compte = p.proprietaire
           }),
       )
+    this.version(4).stores({ interventions: 'id, compte, projetId, [compte+projetId]' })
   }
 }
 
