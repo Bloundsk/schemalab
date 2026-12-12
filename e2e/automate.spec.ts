@@ -97,24 +97,29 @@ test('schéma électrique relié à l’automate : Marche allume le contacteur, 
   await connecter(page)
   await page.getByRole('button', { name: /^Commande 24 V avec automate/ }).click()
   await page.getByRole('button', { name: 'Animer' }).click()
-  const centre = async (repere: string) => {
-    const boite = (await page.locator('.react-flow__node', { hasText: repere }).locator('.composant').first().boundingBox())!
-    return { x: boite.x + boite.width / 2, y: boite.y + boite.height / 2 }
-  }
-  const marche = await centre('-S3')
-  await page.mouse.move(marche.x, marche.y)
-  await page.mouse.down()
-  await page.waitForTimeout(600)
-  await page.mouse.up()
-  await expect(page.getByText('L’automate active la sortie Q1')).toBeAttached()
+  // Le dessin se recadre quand les panneaux apparaissent : on vise l'élément au moment du geste, jamais d'après une position mesurée avant.
+  const cible = (repere: string) => page.locator('.react-flow__node', { hasText: repere }).locator('.composant').first()
+  // Le dessin se recadre quand les panneaux apparaissent : si le geste tombe pendant ce recadrage, on le refait.
+  await expect(async () => {
+    await cible('-S3').hover()
+    await page.mouse.down()
+    // Une impulsion plus courte qu'un cycle d'automate serait ratée : on garde le bouton appuyé assez longtemps.
+    await page.waitForTimeout(1000)
+    await page.mouse.up()
+    await expect(page.getByText('L’automate active la sortie Q1')).toBeAttached({ timeout: 1500 })
+  }).toPass({ timeout: 25_000 })
   await page.getByRole('button', { name: 'Programme' }).click()
   await expect(etat(page, 'Q1', true)).toBeVisible()
   await expect(page.locator('[data-element]').first()).toBeVisible()
   await page.screenshot({ path: 'test-results/automate-relie.png' })
   await page.getByRole('button', { name: 'Schéma' }).click()
-  const urgence = await centre('-S1')
-  await page.mouse.click(urgence.x, urgence.y)
-  await expect(page.getByText('Vous enfoncez l’arrêt d’urgence')).toBeAttached()
+  await expect(async () => {
+    // La fiche de -S3 peut couvrir le bas du dessin : on la ferme avant de viser l'arrêt d'urgence.
+    const fermer = page.getByRole('button', { name: 'Fermer' })
+    if (await fermer.count()) await fermer.click({ timeout: 2000 })
+    await cible('-S1').click({ timeout: 3000 })
+    await expect(page.getByText('Vous enfoncez l’arrêt d’urgence')).toBeAttached({ timeout: 1500 })
+  }).toPass({ timeout: 25_000 })
   await expect(page.locator('.react-flow__node', { hasText: '-K2' }).locator('.composant.actif')).toHaveCount(0)
 })
 

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { ouvrirEcran } from '../lib/route.ts'
 import { ouvrirSession } from '../lib/session.ts'
 
 export function Connexion() {
@@ -28,6 +29,7 @@ export function Connexion() {
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
       <button disabled={enCours}>Se connecter</button>
       <p className="aide">Pas de compte ? Demandez un lien d’invitation à l’administrateur.</p>
+      <button type="button" className="discret" onClick={() => ouvrirEcran('guide')}>Guide d’installation</button>
     </form>
   )
 }

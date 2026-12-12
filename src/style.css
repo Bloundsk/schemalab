@@ -229,3 +229,46 @@ button.lien { background: transparent; border: 0; min-height: 0; padding: 0; col
 .etiquette3d.agit { border-color: #1d4ed8; font-weight: 700; }
 .etiquette3d.actif { background: #bbf7d0; border-color: #16a34a; }
 .etiquette3d.choisie { outline: 2px solid #1d4ed8; }
+
+/* --- Réglages d'affichage --- */
+:root[data-theme='clair'] { color-scheme: light; }
+:root[data-theme='sombre'] { color-scheme: dark; }
+:root[data-texte='grand'] { font-size: 125%; }
+:root[data-texte='grand'] button { min-height: 3.25rem; }
+fieldset.carte { margin: 0; min-width: 0; }
+fieldset.carte legend { font-weight: 700; padding: 0 .4rem; }
+label.case { flex-direction: row; align-items: flex-start; gap: .6rem; }
+label.case input { flex: none; width: 1.4rem; height: 1.4rem; margin-top: .1rem; }
+
+/* --- Aide et guide --- */
+.aide-ecran { max-width: 40rem; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
+.aide-ecran h1 { margin: 0; }
+.aide-ecran h2 { margin: .25rem 0 .5rem; }
+.carte.securite { border-left: .35rem solid #d97706; }
+.rubrique { border: 1px solid #8886; border-radius: .5rem; padding: .5rem .75rem; margin-bottom: .5rem; }
+.rubrique summary { cursor: pointer; padding: .25rem 0; }
+.rubrique ol, .carte ol { margin: .5rem 0 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: .4rem; }
+.terme { padding: .4rem 0; border-top: 1px solid #8884; }
+.terme dt { font-weight: 700; }
+.terme dd { margin: .15rem 0 0; }
+.captures figure { margin: 0 0 1rem; display: flex; flex-direction: column; gap: .3rem; }
+.captures img { width: 100%; max-width: 22rem; border: 1px solid #8886; border-radius: .5rem; }
+
+/* --- Confort tactile, tablette et paysage --- */
+@media (pointer: coarse) {
+  .editeur header button, .bas button, .panneau button, .outils3d button { min-height: 2.75rem; }
+  .etiquette3d { min-height: 2rem; padding: .3rem .6rem; font-size: .85rem; }
+  .react-flow__controls-button { width: 2.5rem; height: 2.5rem; }
+  select, input:not([type='checkbox']):not([type='radio']) { min-height: 2.75rem; }
+}
+@media (min-width: 48rem) {
+  .panneau { width: 22rem; }
+  main { max-width: 40rem; }
+}
+/* Téléphone en paysage : le panneau passe à droite plutôt que de couvrir l'écran. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .panneau { top: 0; bottom: 0; left: auto; right: 0; width: min(20rem, 45vw); max-height: none; border-left: 1px solid #8886; border-top: 0; box-shadow: -4px 0 12px #0003; }
+  .bas { max-height: 40%; }
+  .editeur header { padding: .2rem .4rem; gap: .25rem; }
+  .editeur header button { padding: .25rem .6rem; min-height: 2.5rem; }
+}

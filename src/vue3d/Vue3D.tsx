@@ -187,7 +187,7 @@ function Piece3D({ p, sim, doc, choisi, agir, choisir }: { p: Piece; sim: Sim; d
   return (
     <group position={[p.pos[0], y, p.pos[2]]} rotation={[0, p.tourne, 0]} {...actions}>
       <Forme3D p={p} etat={etat} choisi={choisi} charge={sim.charges[p.id]} />
-      <Html position={[0, p.forme.t[1] / 2 + 0.35, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'auto' }}>
+      <Html position={[0, p.forme.t[1] / 2 + 0.35 + p.niveauEtiquette * 0.55, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'auto' }}>
         <button
           className={`etiquette3d${choisi ? ' choisie' : ''}${regle ? ' agit' : ''}${etat?.actif ? ' actif' : ''}`}
           onPointerDown={(e) => {

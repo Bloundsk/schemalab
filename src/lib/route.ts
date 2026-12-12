@@ -12,3 +12,18 @@ export const lireImport = () => location.hash === '#importer'
 export const ouvrirImport = () => {
   location.hash = 'importer'
 }
+
+// Écrans qui ne dépendent pas d'un projet : aide, réglages, guide d'installation.
+export type EcranSimple = 'aide' | 'reglages' | 'guide'
+export const lireEcran = (): EcranSimple | null => {
+  const m = /^#(aide|reglages|guide)$/.exec(location.hash)
+  return (m?.[1] as EcranSimple | undefined) ?? null
+}
+export const ouvrirEcran = (ecran: EcranSimple) => {
+  location.hash = ecran
+}
+/** Revient d'où l'on vient ; à défaut (page ouverte directement), à la liste. */
+export const quitterEcran = () => {
+  if (history.length > 1) history.back()
+  else location.replace('#')
+}

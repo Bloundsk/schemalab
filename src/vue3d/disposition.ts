@@ -18,6 +18,8 @@ export interface Piece {
   /** Rotation autour de la verticale (radians). */
   tourne: number
   zone: Zone | 'plan'
+  /** Hauteur supplémentaire de l'étiquette (0, 1, 2…) pour que deux étiquettes voisines ne se recouvrent pas. */
+  niveauEtiquette: number
 }
 
 export interface Rail { x: number; y: number; l: number; z: number }
@@ -56,6 +58,7 @@ function surPlan(doc: SchemaDoc, vue: 'carte' | 'hydraulique'): Disposition {
       pos: [c.x * ECHELLE * 1.6 + dx, h / 2 + 0.05, c.y * ECHELLE * 1.6],
       tourne: (-c.rotation * Math.PI) / 180,
       zone: 'plan' as const,
+      niveauEtiquette: 0,
     }
   })
   const xs = pieces.map((p) => p.pos[0])
@@ -88,7 +91,7 @@ function armoire(doc: SchemaDoc): Disposition {
   const rails: Rail[] = []
   const poser = (c: Composant, zone: Zone, x: number, y: number, z: number): Piece => {
     const f = formeDe(c.type)
-    const p: Piece = { id: c.id, type: c.type, nom: nomDe(c), forme: f, pos: [x + f.t[0] / 2, y + f.t[1] / 2, z], tourne: 0, zone }
+    const p: Piece = { id: c.id, type: c.type, nom: nomDe(c), forme: f, pos: [x + f.t[0] / 2, y + f.t[1] / 2, z], tourne: 0, zone, niveauEtiquette: 0 }
     pieces.push(p)
     return p
   }
@@ -144,10 +147,25 @@ function armoire(doc: SchemaDoc): Disposition {
   }
 }
 
+/** Écarte les étiquettes de pièces voisines : chacune monte d'un cran de plus que les voisines déjà placées. */
+export function ecarterEtiquettes(pieces: Piece[], distance = 1.6, niveaux = 4): void {
+  pieces.forEach((p, i) => {
+    const pris = new Set<number>()
+    for (let j = 0; j < i; j++) {
+      const q = pieces[j]!
+      if (Math.hypot(p.pos[0] - q.pos[0], p.pos[1] - q.pos[1], p.pos[2] - q.pos[2]) < distance) pris.add(q.niveauEtiquette)
+    }
+    let n = 0
+    while (pris.has(n) && n < niveaux - 1) n++
+    p.niveauEtiquette = n
+  })
+}
+
 export function disposer(doc: SchemaDoc): Disposition | null {
   if (!a3d(doc)) return null
-  if (doc.domaine === 'electrique') return armoire(doc)
-  return surPlan(doc, doc.domaine === 'hydraulique' ? 'hydraulique' : 'carte')
+  const dispo = doc.domaine === 'electrique' ? armoire(doc) : surPlan(doc, doc.domaine === 'hydraulique' ? 'hydraulique' : 'carte')
+  ecarterEtiquettes(dispo.pieces)
+  return dispo
 }
 
 /** Boîte englobante d'une pièce (x, y, z) pour les tests de chevauchement. */

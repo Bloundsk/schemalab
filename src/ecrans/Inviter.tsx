@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { hacher } from '../../supabase/functions/accepter-invitation/logique.ts'
+import { messageInvitation } from '../aide/guide.ts'
 import { lienInvitation, nouveauJeton } from '../lib/jeton.ts'
 import { supabase } from '../lib/supabase.ts'
 
@@ -26,6 +27,9 @@ export function Inviter() {
           <p className="aide">Valable 7 jours, une seule fois. Envoyez-le à une seule personne.</p>
           <input aria-label="Lien d’invitation" readOnly value={lien} onFocus={(e) => e.target.select()} />
           <button onClick={() => void navigator.clipboard.writeText(lien).then(() => setMessage('Lien copié.'))}>Copier le lien</button>
+          <button className="discret" onClick={() => void navigator.clipboard.writeText(messageInvitation(location.href, lien)).then(() => setMessage('Message copié : collez-le dans un message à l’invité.'))}>
+            Copier le message avec le guide d’installation
+          </button>
         </>
       )}
       {message && <p role="status">{message}</p>}

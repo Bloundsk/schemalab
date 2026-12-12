@@ -1,9 +1,9 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { exemples } from '../exemples/index.ts'
 import { base, type Moi, type Projet } from '../lib/db.ts'
-import { annuaire, enregistrerNiveau, retirerPartage, type Membre } from '../lib/partage.ts'
+import { annuaire, retirerPartage, type Membre } from '../lib/partage.ts'
 import { creerProjet, exporterProjet, importerProjet, modifierProjet } from '../lib/projets.ts'
-import { ouvrirImport, ouvrirProjet } from '../lib/route.ts'
+import { ouvrirEcran, ouvrirImport, ouvrirProjet } from '../lib/route.ts'
 import { fermerSession } from '../lib/session.ts'
 import type { EtatSynchro } from '../lib/useSynchro.ts'
 import { LANGAGES, MODELES, NOMS_LANGAGES, NOMS_MODELES, programmeVide, type Langage, type Modele } from '../model/programme.ts'
@@ -100,7 +100,14 @@ export function Bibliotheque({ moi, projets, etat }: { moi: Moi; projets: Projet
 
       {moi.role === 'admin' && <Inviter />}
       {moi.role === 'admin' && <Membres moi={moi} />}
-      <Reglages moi={moi} />
+      <section className="carte">
+        <h2>Réglages et aide</h2>
+        <div className="ligne">
+          <button className="discret" onClick={() => ouvrirEcran('reglages')}>Réglages</button>
+          <button className="discret" onClick={() => ouvrirEcran('aide')}>Aide</button>
+        </div>
+        <p className="aide">Niveau {moi.niveau === 'pro' ? 'Pro' : 'Découverte'}.</p>
+      </section>
       <p className="aide">Connecté : {moi.email}</p>
       <button className="discret" onClick={() => void fermerSession()}>Se déconnecter</button>
     </>
@@ -205,34 +212,6 @@ function Groupes({ liste, moi, membres, enConflit }: { liste: Projet[]; moi: Moi
         </div>
       ))}
     </>
-  )
-}
-
-function Reglages({ moi }: { moi: Moi }) {
-  const [erreur, setErreur] = useState('')
-  const niveau = moi.niveau ?? 'decouverte'
-  async function choisir(n: 'decouverte' | 'pro') {
-    setErreur('')
-    try {
-      await enregistrerNiveau(n)
-    } catch {
-      setErreur('Le niveau est noté sur cet appareil ; il sera envoyé au serveur plus tard.')
-    }
-  }
-  return (
-    <section className="carte">
-      <h2>Réglages</h2>
-      <fieldset className="niveau">
-        <legend>Mon niveau</legend>
-        <label>
-          <input type="radio" name="niveau" checked={niveau === 'decouverte'} onChange={() => void choisir('decouverte')} /> Découverte : explications simples, et une personne habilitée pour toute intervention
-        </label>
-        <label>
-          <input type="radio" name="niveau" checked={niveau === 'pro'} onChange={() => void choisir('pro')} /> Pro : vocabulaire de métier et rapports d’intervention
-        </label>
-      </fieldset>
-      {erreur && <p className="aide">{erreur}</p>}
-    </section>
   )
 }
 

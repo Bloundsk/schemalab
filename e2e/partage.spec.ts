@@ -105,6 +105,7 @@ test('mon projet : partager et historique sont proposés, et disent qu’il faut
 
 test('le niveau Découverte / Pro est mémorisé', async ({ page }) => {
   await connecter(page)
+  await page.getByRole('button', { name: 'Réglages', exact: true }).click()
   await expect(page.getByRole('radio', { name: /Découverte/ })).toBeChecked()
   await page.getByRole('radio', { name: /^Pro/ }).click()
   await expect(page.getByRole('radio', { name: /^Pro/ })).toBeChecked()

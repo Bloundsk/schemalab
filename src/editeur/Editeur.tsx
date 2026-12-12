@@ -12,7 +12,7 @@ import '@xyflow/react/style.css'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { base, type Moi, type Projet } from '../lib/db.ts'
 import { garderVersion, modifierProjet } from '../lib/projets.ts'
-import { ouvrirProjet, retourListe } from '../lib/route.ts'
+import { ouvrirEcran, ouvrirProjet, retourListe } from '../lib/route.ts'
 import type { EtatSynchro } from '../lib/useSynchro.ts'
 import { ajouterComposant, creerComposant, deplacer, GRILLE, relier, supprimer, tourner } from '../model/operations.ts'
 import type { SchemaDoc } from '../model/schemaDoc.ts'
@@ -20,19 +20,21 @@ import { trouverSymbole } from '../symboles/index.ts'
 import { Fiche } from './Fiche.tsx'
 import { annuler, appliquer, debuter, retablir } from './historique.ts'
 import { mesures } from './mesures.ts'
-import { NouveauProgramme, Programme } from '../automate/Programme.tsx'
 import { Commandes, FicheAnimation, Journal, Mention, Visite } from './Animation.tsx'
 import { Liaison, couleurDe, type LiaisonArete } from './Liaison.tsx'
 import { Noeud, type NoeudComposant } from './Noeud.tsx'
 import { Palette } from './Palette.tsx'
 import { interaction, type Sim } from '../simulation/index.ts'
 import { useAnimation } from './useAnimation.ts'
-import { Verification } from './Verification.tsx'
-import { Depannage } from './Depannage.tsx'
 import { a3d } from '../vue3d/disposition.ts'
 
-// La 3D (three.js) est lourde : elle ne se charge que quand on l'ouvre.
+// La 3D (three.js) est lourde, et la vérification, le dépannage et l'éditeur de programme servent moins souvent :
+// ils ne se chargent que quand on les ouvre.
+const Programme = lazy(() => import('../automate/Programme.tsx').then((m) => ({ default: m.Programme })))
+const NouveauProgramme = lazy(() => import('../automate/Programme.tsx').then((m) => ({ default: m.NouveauProgramme })))
 const Vue3D = lazy(() => import('../vue3d/Vue3D.tsx'))
+const Verification = lazy(() => import('./Verification.tsx').then((m) => ({ default: m.Verification })))
+const Depannage = lazy(() => import('./Depannage.tsx').then((m) => ({ default: m.Depannage })))
 import { verifier } from '../verification/regles.ts'
 import type { Probleme } from '../verification/types.ts'
 
@@ -303,6 +305,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
             {vue3d ? '2D' : '3D'}
           </button>
         )}
+        <button className="discret" aria-label="Aide" title="Aide" onClick={() => ouvrirEcran('aide')}>?</button>
       </header>
       {lecture && <p className="lecture-seule" role="note">Lecture seule : ce projet est partagé avec vous. Vous pouvez l’animer et le simuler, mais pas le modifier.</p>}
       {anime && <Mention automate={seul || vueProgramme} />}
@@ -395,6 +398,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
           </Suspense>
         )}
         {(seul || vueProgramme) && (
+          <Suspense fallback={<p className="vide" role="status">Chargement…</p>}>
           <div className="programme-vue">
             {doc.programme ? (
               <Programme
@@ -408,6 +412,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
               lecture ? <p className="aide">Ce projet n’a pas de programme.</p> : <NouveauProgramme doc={doc} creer={(p) => modifier({ ...doc, programme: p })} />
             )}
           </div>
+          </Suspense>
         )}
         {animation && (
           <div className="bas">
@@ -429,6 +434,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
             }}
           />
         )}
+        <Suspense fallback={null}>
         {!animation && verif && (
           <Verification
             doc={doc}
@@ -456,6 +462,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
             }}
           />
         )}
+        </Suspense>
         {!animation && !verif && !depannage && selection && <Fiche doc={doc} id={selection} modifier={modifier} fermer={() => setSelection(null)} />}
         {!animation && doc.composants.length === 0 && !aPoser && !palette && <p className="vide">Touchez « + Symbole » pour commencer.</p>}
       </div>
