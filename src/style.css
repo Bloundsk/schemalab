@@ -216,3 +216,16 @@ textarea { font: inherit; padding: .6rem; border-radius: .5rem; border: 1px soli
 .causes { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: .4rem; }
 .causes .aide { display: block; }
 button.lien { background: transparent; border: 0; min-height: 0; padding: 0; color: inherit; text-decoration: underline; text-align: left; font: inherit; cursor: pointer; }
+
+/* --- Vue 3D --- */
+.vue3d { position: absolute; inset: 0; z-index: 5; background: #e5e7eb; touch-action: none; }
+.vue3d.vide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; color: #111827; padding: 1rem; text-align: center; }
+.vue3d canvas { display: block; touch-action: none; }
+.outils3d { position: absolute; top: .5rem; left: .5rem; right: .5rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; pointer-events: none; }
+.outils3d > * { pointer-events: auto; }
+.outils3d .aide { background: #ffffffcc; color: #111827; padding: .2rem .5rem; border-radius: .4rem; font-size: .8rem; }
+.note3d { position: absolute; left: .5rem; right: .5rem; bottom: .5rem; margin: 0; padding: .3rem .5rem; background: #ffffffd9; color: #111827; border-radius: .4rem; font-size: .75rem; pointer-events: none; }
+.etiquette3d { min-height: 0; padding: .15rem .45rem; font-size: .75rem; border-radius: .6rem; border: 1px solid #6b7280; background: #ffffffe6; color: #111827; white-space: nowrap; cursor: pointer; }
+.etiquette3d.agit { border-color: #1d4ed8; font-weight: 700; }
+.etiquette3d.actif { background: #bbf7d0; border-color: #16a34a; }
+.etiquette3d.choisie { outline: 2px solid #1d4ed8; }

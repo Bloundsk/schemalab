@@ -9,7 +9,7 @@ import {
   type OnNodesChange,
 } from '@xyflow/react'
 import '@xyflow/react/style.css'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { base, type Moi, type Projet } from '../lib/db.ts'
 import { garderVersion, modifierProjet } from '../lib/projets.ts'
 import { ouvrirProjet, retourListe } from '../lib/route.ts'
@@ -29,6 +29,10 @@ import { interaction, type Sim } from '../simulation/index.ts'
 import { useAnimation } from './useAnimation.ts'
 import { Verification } from './Verification.tsx'
 import { Depannage } from './Depannage.tsx'
+import { a3d } from '../vue3d/disposition.ts'
+
+// La 3D (three.js) est lourde : elle ne se charge que quand on l'ouvre.
+const Vue3D = lazy(() => import('../vue3d/Vue3D.tsx'))
 import { verifier } from '../verification/regles.ts'
 import type { Probleme } from '../verification/types.ts'
 
@@ -95,6 +99,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
   const [vueProgramme, setVueProgramme] = useState(false)
   const [verif, setVerif] = useState(false)
   const [depannage, setDepannage] = useState(false)
+  const [vue3d, setVue3d] = useState(false)
   const [surlignes, setSurlignes] = useState<string[]>([])
   const [ignores, setIgnores] = useState<Set<string>>(new Set())
   const [avis, setAvis] = useState<Probleme[]>([])
@@ -189,6 +194,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
   })
 
   function changerMode(vers: boolean) {
+    setVue3d(false)
     setAnimation(vers)
     setSelection(null)
     setPalette(false)
@@ -284,6 +290,19 @@ function Atelier({ projet, projets, etat, moi }: Props) {
             {animation ? 'Dessiner' : 'Animer'}
           </button>
         )}
+        {!seul && a3d(doc) && (
+          <button
+            className={vue3d ? '' : 'discret'}
+            aria-pressed={vue3d}
+            onClick={() => {
+              if (vue3d) return setVue3d(false)
+              changerMode(true)
+              setVue3d(true)
+            }}
+          >
+            {vue3d ? '2D' : '3D'}
+          </button>
+        )}
       </header>
       {lecture && <p className="lecture-seule" role="note">Lecture seule : ce projet est partagé avec vous. Vous pouvez l’animer et le simuler, mais pas le modifier.</p>}
       {anime && <Mention automate={seul || vueProgramme} />}
@@ -370,6 +389,11 @@ function Atelier({ projet, projets, etat, moi }: Props) {
           <Background gap={GRILLE * 2} />
           <Controls showInteractive={false} position={animation ? 'top-right' : 'bottom-left'} />
         </ReactFlow>
+        {vue3d && (
+          <Suspense fallback={<p className="vue3d vide" role="status">Chargement de la 3D…</p>}>
+            <Vue3D doc={doc} sim={sim} agir={anim.agir} selection={selection} choisir={setSelection} retourner2d={() => setVue3d(false)} />
+          </Suspense>
+        )}
         {(seul || vueProgramme) && (
           <div className="programme-vue">
             {doc.programme ? (
