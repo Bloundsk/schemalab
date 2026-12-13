@@ -221,7 +221,7 @@ export function decrire(avant: Sim, apres: Sim, doc: SchemaDoc): string[] {
         break
       case 'moteur': case 'moteur-6-bornes':
         if (bascule) phrases.push(b.actif ? `Le moteur ${n} démarre${b.texte ? ` en ${b.texte}` : ''}.` : `Le moteur ${n} s’arrête.`)
-        else if (b.actif && a.texte !== b.texte && b.texte) phrases.push(`Le moteur ${n} passe en ${b.texte}.`)
+        else if (b.actif && a.texte !== b.texte && b.texte) phrases.push(`Le moteur ${n} ${b.sens ? 'tourne maintenant en' : 'passe en'} ${b.texte}.`)
         break
       case 'alimentation-24v':
         if (bascule) phrases.push(b.actif ? `L’alimentation ${n} délivre sa tension.` : `L’alimentation ${n} n’est plus alimentée.`)

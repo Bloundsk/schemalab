@@ -89,7 +89,7 @@ function decrireSuspect(doc: SchemaDoc, c: Composant): Description {
       return { titre: `${n} déclenché ou ouvert`, detail: 'Un disjoncteur déclenché signale souvent une surcharge ou un défaut. Ne le réarmez qu’après avoir cherché la cause.', poids: 4 }
     case 'sectionneur':
       return { titre: `Sectionneur ${n} ouvert`, detail: 'Le sectionneur est ouvert ou son contact est défectueux.', poids: 3 }
-    case 'relais-thermique': case 'contact-thermique':
+    case 'relais-thermique': case 'contact-thermique': case 'contact-thermique-no':
       return { titre: `Relais thermique ${n} déclenché`, detail: 'Le relais thermique protège le moteur d’une surcharge. S’il est déclenché, cherchez la cause (moteur bloqué, réglage trop bas, phase manquante) avant de le réarmer.', poids: 5 }
     case 'arret-urgence':
       return {
@@ -188,6 +188,9 @@ function sourcesElec(doc: SchemaDoc): Map<string, Source> {
   for (const c of doc.composants) {
     const n = nomDe(c)
     if (c.type === 'reseau') for (const p of ['L1', 'L2', 'L3']) m.set(cle(c.id, p), { pin: p, ref: 'une autre phase du même circuit (ou le neutre pour un circuit monophasé)', attendu: `la tension du réseau indiquée sur le schéma (par exemple 400 V entre phases) — source ${n}` })
+    else if (c.type === 'transformateur')
+      // Secondaire d'un transformateur : il alimente son propre circuit de commande.
+      for (const [p, autre] of [['3', '4'], ['4', '3']] as const) m.set(cle(c.id, p), { pin: p, ref: `l’autre borne du secondaire (borne ${autre} de ${n})`, attendu: `la tension du secondaire indiquée sur le transformateur ${n}${c.proprietes.valeur ? ` (${c.proprietes.valeur})` : ''}` })
     else if (c.type === 'alimentation-24v') m.set(cle(c.id, '+'), { pin: '+', ref: `le 0 V (borne « - » de ${n})`, attendu: `${c.proprietes.valeur ?? 'environ 24 V'} continu` })
     else if (c.type === 'automate-sorties')
       for (const b of c.broches.filter((x) => /^Q\d+/.test(x.id))) {

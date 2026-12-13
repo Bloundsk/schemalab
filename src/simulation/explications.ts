@@ -23,6 +23,7 @@ export const explications: Record<string, Explication> = {
   'contact-nf': { analogie: 'C’est une petite porte fermée au repos, qui s’ouvre quand sa bobine est alimentée.', role: 'Contact auxiliaire normalement fermé. Il sert souvent de verrouillage entre deux contacteurs pour qu’ils ne s’enclenchent jamais ensemble.' },
   relais: { analogie: 'C’est un petit interrupteur commandé à distance, comme un domestique qui appuie à votre place.', role: 'Il permet à un petit signal de commander plusieurs contacts.' },
   'relais-thermique': { analogie: 'C’est un thermostat de four : trop de chaleur, il coupe.', role: 'Il chauffe quand le courant du moteur est trop fort trop longtemps, puis ouvre son contact de sécurité.' },
+  'contact-thermique-no': { analogie: 'C’est la sonnette d’alarme du thermostat.', role: 'Contact normalement ouvert du relais thermique : il se ferme en cas de surcharge, souvent pour allumer un voyant de défaut.' },
   'contact-thermique': { analogie: 'C’est l’interrupteur qui obéit au thermostat.', role: 'Contact normalement fermé du relais thermique, placé dans le circuit de commande. Il s’ouvre en cas de surcharge.' },
   'bobine-tempo': { analogie: 'C’est un minuteur de cuisine : il compte puis il sonne.', role: 'Après le temps réglé, ses contacts temporisés changent d’état. Si on coupe son alimentation, il repart de zéro.' },
   'contact-tempo': { analogie: 'C’est une porte qui se ferme seulement après le « bip » du minuteur.', role: 'Contact normalement ouvert temporisé : il se ferme après le délai réglé.' },

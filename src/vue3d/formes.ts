@@ -86,7 +86,7 @@ const FORMES: Record<string, Forme> = {
 export const formeDe = (type: string): Forme => FORMES[type] ?? BOITE_MODULE
 
 /** Appareils qui ne sont qu'un contact ou un repère : ils font partie d'un autre appareil, on ne les dessine pas en armoire. */
-export const INVISIBLES_ARMOIRE = new Set(['contacts-puissance', 'contact-no', 'contact-nf', 'contact-tempo', 'contact-tempo-nf', 'contact-thermique', 'terre', 'masse'])
+export const INVISIBLES_ARMOIRE = new Set(['contacts-puissance', 'contact-no', 'contact-nf', 'contact-tempo', 'contact-tempo-nf', 'contact-thermique', 'contact-thermique-no', 'terre', 'masse'])
 
 export type Zone = 'rail-protection' | 'rail-commande' | 'rail-alim' | 'pupitre' | 'terrain'
 

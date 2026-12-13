@@ -16,6 +16,7 @@ const DEUX_BROCHES: Record<string, [string, string]> = {
   'contact-no': ['13', '14'],
   'contact-nf': ['21', '22'],
   'contact-thermique': ['95', '96'],
+  'contact-thermique-no': ['97', '98'],
   'contact-tempo': ['17', '18'],
   'contact-tempo-nf': ['55', '56'],
   'fin-de-course': ['13', '14'],

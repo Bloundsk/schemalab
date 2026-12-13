@@ -242,7 +242,6 @@ export default function Vue3D({ doc, sim, agir, selection, choisir, retourner2d 
   return (
     <div className="vue3d" aria-label="Vue 3D">
       <Canvas dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'low-power' }} camera={{ fov: 45, near: 0.1, far: 500 }} onPointerMissed={() => choisir(null)}>
-        <color attach="background" args={['#e5e7eb']} />
         <ambientLight intensity={1.1} />
         <directionalLight position={[8, 16, 10]} intensity={1.6} />
         <directionalLight position={[-8, 6, -6]} intensity={0.5} />
@@ -274,8 +273,10 @@ export default function Vue3D({ doc, sim, agir, selection, choisir, retourner2d 
         <button onClick={() => setRecentrer((n) => n + 1)}>Recentrer</button>
         <span className="aide">Glissez pour tourner, pincez ou molette pour zoomer.</span>
       </div>
-      {dispo.vue === 'armoire' && <p className="note3d">Armoire simplifiée : les appareils sont rangés par famille sur des rails DIN, ce n’est pas leur implantation réelle.</p>}
-      {dispo.cachees.length > 0 && <p className="note3d">{dispo.cachees.length} contact(s) auxiliaire(s) ne sont pas dessinés : ils font partie des contacteurs et relais.</p>}
+      <div className="notes3d">
+        {dispo.vue === 'armoire' && <p className="note3d">Armoire simplifiée : les appareils sont rangés par famille sur des rails DIN, ce n’est pas leur implantation réelle.</p>}
+        {dispo.cachees.length > 0 && <p className="note3d">{dispo.cachees.length} contact(s) auxiliaire(s) ne sont pas dessinés : ils font partie des contacteurs et relais.</p>}
+      </div>
     </div>
   )
 }

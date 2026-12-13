@@ -13,6 +13,8 @@ export interface EtatComposant {
   position?: number
   /** Petit texte affiché à côté du composant */
   texte?: string
+  /** Moteur triphasé : sens de rotation, selon l'ordre des phases. */
+  sens?: 'horaire' | 'inverse'
 }
 
 export interface FluxLiaison {
@@ -21,6 +23,8 @@ export interface FluxLiaison {
   teinte: 'pos' | 'neg' | 'ac' | 'pression' | 'retour' | null
   /** 1 : de la borne « de » vers la borne « vers » ; -1 : l'inverse */
   sens: 1 | -1
+  /** Numéro de phase (L1, L2, L3) quand le fil n'en porte qu'une. */
+  phase?: 1 | 2 | 3
 }
 
 export interface ResultatSim {

@@ -211,6 +211,7 @@ function contactsEtBobines(doc: SchemaDoc): Probleme[] {
   const bobines = par(doc, (c) => BOBINES.has(c.type))
   const tempos = par(doc, (c) => c.type === 'bobine-tempo')
   for (const c of par(doc, (c) => (CONTACTS_BOBINE.has(c.type) || CONTACTS_TEMPO.has(c.type)) && !!c.repere)) {
+    if (par(doc, (x) => ['sectionneur', 'disjoncteur', 'disjoncteur-moteur'].includes(x.type) && !!x.repere && x.repere === c.repere).length) continue
     const source = CONTACTS_TEMPO.has(c.type) ? tempos : bobines
     if (!source.some((b) => b.repere === c.repere))
       sortie.push(

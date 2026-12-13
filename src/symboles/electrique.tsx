@@ -188,6 +188,14 @@ export const electriques: Symbole[] = [
       {numeros('95', '96')}
     </>
   )),
+  s('contact-thermique-no', 'Contact du relais thermique (NO)', 'F', [40, 60], unipolaire('97', '98'), (_p, a) => (
+    <>
+      {NO(a)}
+      <P d="M2 24H8V36H14" />
+      <P d="M14 30H15" pointille />
+      {numeros('97', '98')}
+    </>
+  )),
   s('bobine-tempo', 'Bobine temporisée (travail)', 'K', [40, 60], unipolaire('A1', 'A2'), (
     <>
       {bobine}
@@ -248,7 +256,7 @@ export const electriques: Symbole[] = [
     <>
       <P d="M20 0V30 M40 0V24 M60 0V30 M66 50H80" />
       <circle cx={40} cy={50} r={26} />
-      {a?.actif && <g className="tourne" style={{ transformOrigin: '40px 50px' }}><circle cx={40} cy={30} r={3} fill="currentColor" stroke="none" /></g>}
+      {a?.actif && <g className={a.sens === 'inverse' ? 'tourne inverse' : 'tourne'} style={{ transformOrigin: '40px 50px' }}><circle cx={40} cy={30} r={3} fill="currentColor" stroke="none" /></g>}
       <T x={40} y={50} taille={14}>M</T>
       <T x={40} y={64} taille={11}>3~</T>
     </>

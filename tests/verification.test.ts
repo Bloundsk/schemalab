@@ -352,6 +352,7 @@ describe('les exemples fournis', () => {
   it('les seuls avis restants sont ceux attendus', () => {
     const avis = Object.fromEntries(exemples.map((e) => [e.nom, verifier(e.creer().doc).map((p) => `${p.gravite}:${p.regle}`)]))
     expect(avis).toEqual({
+      'Inversion de sens KM1 / KM2': ['avertissement:circuit-sans-protection'],
       'Démarrage étoile-triangle': [],
       'Commande 24 V avec automate': ['conseil:bobine-sans-contact'],
       'Presse hydraulique': [],

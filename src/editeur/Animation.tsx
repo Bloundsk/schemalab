@@ -17,7 +17,7 @@ export function Mention({ automate }: { automate?: boolean }) {
       {automate ? (
         <small>Un arrêt d’urgence ou une sécurité se câble toujours en dehors du programme : on ne le contourne, ne le force et ne le shunte jamais.</small>
       ) : (
-        <small>Fils rouges : + ou pression · bleus : 0 V ou retour · orange : alternatif. Les billes montrent le sens de circulation.</small>
+        <small>Phases : L1 rouge, L2 marron, L3 gris. Rouge : + ou pression · bleu : 0 V ou retour · orange : autre alternatif. Les billes montrent le courant.</small>
       )}
     </p>
   )
@@ -33,9 +33,12 @@ interface CommandesProps {
   surVisite?: () => void
   /** Présent si un programme d'automate tourne : avance le temps d'une seconde. */
   avancerTemps?: () => void
+  /** Billes qui montrent le courant : affichées ou non (absent sans schéma). */
+  flux?: boolean
+  surFlux?: (actif: boolean) => void
 }
 
-export function Commandes({ sim, lecture, surLecture, evenementSuivant, remettre, visiteOuverte, surVisite, avancerTemps }: CommandesProps) {
+export function Commandes({ sim, lecture, surLecture, evenementSuivant, remettre, visiteOuverte, surVisite, avancerTemps, flux, surFlux }: CommandesProps) {
   return (
     <>
       <div className="commandes ligne">
@@ -43,6 +46,7 @@ export function Commandes({ sim, lecture, surLecture, evenementSuivant, remettre
         <button className="discret" disabled={sim.prochain === null} onClick={evenementSuivant} title={sim.automate ? 'Exécute un seul cycle d’automate' : 'Saute jusqu’à la prochaine temporisation ou la fin de course d’un vérin'}>{sim.automate ? 'Un cycle' : 'Étape suivante'}</button>
         {avancerTemps && <button className="discret" onClick={avancerTemps} title="Fait tourner l’automate pendant une seconde">+ 1 s</button>}
         <button className="discret" onClick={remettre}>Remettre à zéro</button>
+        {flux !== undefined && <button className="discret" aria-pressed={flux} onClick={() => surFlux?.(!flux)}>Flux de courant</button>}
         {surVisite && <button className="discret" aria-pressed={visiteOuverte} onClick={surVisite}>Visite guidée</button>}
       </div>
       {sim.alertes.map((a) => (
@@ -84,19 +88,6 @@ export function FicheAnimation({ doc, sim, id, agir, fermer }: FicheProps) {
       {regle && regle.genre !== 'bouton' && <button className="discret" onClick={() => agir(id, 'haut')}>{regle.invite}</button>}
       {voixDisponible() && <button className="discret" onClick={() => lire(`${nom}. ${e.analogie} ${e.role}`)}>Écouter</button>}
     </section>
-  )
-}
-
-export function Journal({ journal }: { journal: string[] }) {
-  return (
-    <details>
-      <summary>{journal[0] ?? 'Rien ne s’est encore passé : touchez un élément entouré en orange.'}</summary>
-      <ul className="journal" aria-live="polite">
-        {journal.map((p, i) => (
-          <li key={`${i}-${p}`}>{p}</li>
-        ))}
-      </ul>
-    </details>
   )
 }
 

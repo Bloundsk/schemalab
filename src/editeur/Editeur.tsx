@@ -5,6 +5,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  ViewportPortal,
   type Node,
   type OnNodesChange,
 } from '@xyflow/react'
@@ -16,11 +17,13 @@ import { ouvrirEcran, ouvrirProjet, retourListe } from '../lib/route.ts'
 import type { EtatSynchro } from '../lib/useSynchro.ts'
 import { ajouterComposant, creerComposant, deplacer, GRILLE, relier, supprimer, tourner } from '../model/operations.ts'
 import type { SchemaDoc } from '../model/schemaDoc.ts'
+import { derivations, type Point } from '../model/traces.ts'
 import { trouverSymbole } from '../symboles/index.ts'
 import { Fiche } from './Fiche.tsx'
 import { annuler, appliquer, debuter, retablir } from './historique.ts'
 import { mesures } from './mesures.ts'
-import { Commandes, FicheAnimation, Journal, Mention, Visite } from './Animation.tsx'
+import { Commandes, FicheAnimation, Mention, Visite } from './Animation.tsx'
+import { Pupitre, Tableau } from './Tableau.tsx'
 import { Liaison, couleurDe, type LiaisonArete } from './Liaison.tsx'
 import { Noeud, type NoeudComposant } from './Noeud.tsx'
 import { Palette } from './Palette.tsx'
@@ -89,6 +92,31 @@ function noeudsDe(doc: SchemaDoc, selection: string | null, animation?: Animatio
   ]
 }
 
+/** Ronds de dérivation des fils tracés, comme sur un plan. */
+function Points({ doc }: { doc: SchemaDoc }) {
+  const points = useMemo(() => {
+    const ou = (bout: { composant: string; broche: string }): Point | null => {
+      const c = doc.composants.find((x) => x.id === bout.composant)
+      const b = c && mesures(c).broches.find((x) => x.id === bout.broche)
+      return c && b ? [c.x + b.x, c.y + b.y] : null
+    }
+    return derivations(
+      doc.liaisons.flatMap((l) => {
+        const de = ou(l.de)
+        const vers = ou(l.vers)
+        return l.trace && de && vers ? [[de, ...l.trace, vers]] : []
+      }),
+    )
+  }, [doc])
+  return (
+    <ViewportPortal>
+      {points.map(([x, y]) => (
+        <span key={`${x},${y}`} className="derivation" style={{ left: x, top: y }} />
+      ))}
+    </ViewportPortal>
+  )
+}
+
 function Atelier({ projet, projets, etat, moi }: Props) {
   const [historique, setHistorique] = useState(() => debuter(projet.doc))
   const doc = historique.present
@@ -102,6 +130,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
   const [verif, setVerif] = useState(false)
   const [depannage, setDepannage] = useState(false)
   const [vue3d, setVue3d] = useState(false)
+  const [flux, setFlux] = useState(true)
   const [surlignes, setSurlignes] = useState<string[]>([])
   const [ignores, setIgnores] = useState<Set<string>>(new Set())
   const [avis, setAvis] = useState<Probleme[]>([])
@@ -149,6 +178,13 @@ function Atelier({ projet, projets, etat, moi }: Props) {
     return () => clearTimeout(attente)
   }, [fitView, projet.doc.composants.length])
 
+  // Passer en animation change la taille du dessin : on le recadre en entier.
+  useEffect(() => {
+    if (!animation) return
+    const attente = setTimeout(() => void fitView({ padding: 0.04, maxZoom: 1.4 }), 150)
+    return () => clearTimeout(attente)
+  }, [animation, fitView])
+
   const modifier = useCallback((suivant: SchemaDoc) => (lecture ? undefined : setHistorique((h) => appliquer(h, suivant))), [lecture])
 
   useEffect(() => {
@@ -189,8 +225,8 @@ function Atelier({ projet, projets, etat, moi }: Props) {
       target: l.vers.composant,
       targetHandle: l.vers.broche,
       type: 'liaison',
-      data: { flux },
-      className: `${l.nature} ${l.id === selection ? 'choisi' : ''} ${surlignes.includes(l.id) ? 'surligne' : ''} ${flux?.etat === 'repos' ? '' : couleurDe(flux?.teinte ?? null)}`,
+      data: { flux, trace: l.trace },
+      className: `${l.nature} ${l.id === selection ? 'choisi' : ''} ${surlignes.includes(l.id) ? 'surligne' : ''} ${flux?.etat === 'repos' ? '' : flux?.phase ? `phase${flux.phase}` : couleurDe(flux?.teinte ?? null)}`,
       interactionWidth: animation ? 0 : 24,
     }
   })
@@ -221,7 +257,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
   }
 
   return (
-    <div className="editeur">
+    <div className={`editeur ${animation && !seul ? 'en-animation' : ''}`}>
       <header>
         <button className="discret" aria-label="Retour aux projets" onClick={retourListe}>←</button>
         <div className="titre">
@@ -309,6 +345,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
       </header>
       {lecture && <p className="lecture-seule" role="note">Lecture seule : ce projet est partagé avec vous. Vous pouvez l’animer et le simuler, mais pas le modifier.</p>}
       {anime && <Mention automate={seul || vueProgramme} />}
+      {animation && !seul && <Pupitre doc={doc} sim={sim} agir={anim.agir} />}
       {anime && (
         <Commandes
           sim={sim}
@@ -319,6 +356,8 @@ function Atelier({ projet, projets, etat, moi }: Props) {
           visiteOuverte={visiteOuverte}
           surVisite={seul ? undefined : () => setVisiteOuverte(!visiteOuverte)}
           avancerTemps={sim.automate ? () => anim.avancerMs(1000) : undefined}
+          flux={seul ? undefined : flux}
+          surFlux={setFlux}
         />
       )}
 
@@ -342,7 +381,8 @@ function Atelier({ projet, projets, etat, moi }: Props) {
         </div>
       )}
 
-      <div className={`zone ${aPoser ? 'pose' : ''} ${animation ? 'animation' : ''}`}>
+      <div className="poste">
+      <div className={`zone ${aPoser ? 'pose' : ''} ${animation ? 'animation' : ''} ${flux ? '' : 'sans-flux'}`}>
         <ReactFlow<Noeuds[number]>
           nodes={noeuds}
           edges={liaisons}
@@ -390,6 +430,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
           maxZoom={3}
         >
           <Background gap={GRILLE * 2} />
+          <Points doc={doc} />
           <Controls showInteractive={false} position={animation ? 'top-right' : 'bottom-left'} />
         </ReactFlow>
         {vue3d && (
@@ -414,14 +455,13 @@ function Atelier({ projet, projets, etat, moi }: Props) {
           </div>
           </Suspense>
         )}
-        {animation && (
+        {animation && (visiteOuverte || selection) && (
           <div className="bas">
             {visiteOuverte ? (
               <Visite doc={doc} etapeCourante={setEtapeVisite} fermer={() => setVisiteOuverte(false)} />
             ) : (
               selection && <FicheAnimation doc={doc} sim={sim} id={selection} agir={anim.agir} fermer={() => setSelection(null)} />
             )}
-            <Journal journal={anim.journal} />
           </div>
         )}
         {!animation && palette && (
@@ -465,6 +505,8 @@ function Atelier({ projet, projets, etat, moi }: Props) {
         </Suspense>
         {!animation && !verif && !depannage && selection && <Fiche doc={doc} id={selection} modifier={modifier} fermer={() => setSelection(null)} />}
         {!animation && doc.composants.length === 0 && !aPoser && !palette && <p className="vide">Touchez « + Symbole » pour commencer.</p>}
+      </div>
+      {animation && !seul && <Tableau doc={doc} sim={sim} journal={anim.journal} choisir={setSelection} />}
       </div>
     </div>
   )

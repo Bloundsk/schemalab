@@ -266,7 +266,7 @@ describe('Conditions', () => {
 describe('Format version 2', () => {
   it('un schéma en version 1 est migré, un programme aussi', () => {
     const v1 = { ...schemaVide('electrique'), version: 1 }
-    expect(lireSchemaDoc(v1).version).toBe(2)
+    expect(lireSchemaDoc(v1).version).toBe(3)
     const avecProgramme = { ...v1, programme: { langage: 'ladder', entreesSorties: [{ adresse: 'I1', sens: 'entree' }], reseaux: [] } }
     const doc = lireSchemaDoc(avecProgramme)
     expect(doc.programme).toMatchObject({ langage: 'ladder', modele: 'crouzet', reseaux: [], blocs: [] })
@@ -344,7 +344,7 @@ describe('exemples d’automate', () => {
     for (const ex of exemples) {
       const { doc } = ex.creer()
       const relu = lireSchemaDoc(JSON.parse(JSON.stringify(doc)))
-      expect(relu.version).toBe(2)
+      expect(relu.version).toBe(3)
       if (doc.programme) expect(problemes(relu.programme!), ex.nom).toEqual([])
     }
     expect(exemples.filter((e) => e.creer().doc.domaine === 'automate')).toHaveLength(3)

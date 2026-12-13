@@ -20,7 +20,7 @@ describe('format SchemaDoc', () => {
     expect(() => lireSchemaDoc(faux)).toThrow()
   })
   it('refuse poliment un schéma d’une version plus récente', () => {
-    expect(() => lireSchemaDoc({ version: 3 })).toThrow(VersionTropRecente)
+    expect(() => lireSchemaDoc({ version: 4 })).toThrow(VersionTropRecente)
   })
   it('un export se réimporte à l’identique', () => {
     const { nom, machine, doc } = etoileTriangle()
@@ -149,7 +149,7 @@ describe('annuler / rétablir', () => {
 
 describe('exemples intégrés', () => {
   it('sont tous valides et reliés', () => {
-    expect(exemples).toHaveLength(7)
+    expect(exemples).toHaveLength(8)
     for (const creer of [etoileTriangle, commandeAutomate, presse, alimentation]) {
       const { doc } = creer()
       expect(() => lireSchemaDoc(doc)).not.toThrow()

@@ -22,11 +22,12 @@ export function plan(domaine: Domaine) {
       })
       return doc.composants.at(-1)!
     },
-    relie(a: Composant, brocheA: string, b: Composant, brocheB: string, nature?: Nature) {
+    relie(a: Composant, brocheA: string, b: Composant, brocheB: string, nature?: Nature, trace?: [number, number][]) {
       for (const [c, broche] of [[a, brocheA], [b, brocheB]] as const) {
         if (!c.broches.some((x) => x.id === broche)) throw new Error(`${c.type} n'a pas de borne ${broche}`)
       }
       doc = relier(doc, { composant: a.id, broche: brocheA }, { composant: b.id, broche: brocheB }, nature)
+      if (trace) doc = { ...doc, liaisons: doc.liaisons.map((l, i) => (i === doc.liaisons.length - 1 ? { ...l, trace } : l)) }
     },
     note(texte: string, x: number, y: number) {
       doc = { ...doc, annotations: [...doc.annotations, { id: crypto.randomUUID(), texte, x, y, confiance: 1 }] }

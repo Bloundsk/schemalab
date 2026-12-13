@@ -47,13 +47,15 @@ export function ajouterComposant(doc: SchemaDoc, composant: Composant): SchemaDo
 
 export function deplacer(doc: SchemaDoc, positions: Map<string, { x: number; y: number }>): SchemaDoc {
   let change = false
+  const bouges = new Set<string>()
   const composants = doc.composants.map((c) => {
     const p = positions.get(c.id)
     if (!p || (aimanter(p.x) === c.x && aimanter(p.y) === c.y)) return c
     change = true
+    bouges.add(c.id)
     return { ...c, x: aimanter(p.x), y: aimanter(p.y) }
   })
-  return change ? { ...doc, composants } : doc
+  return change ? { ...doc, composants, liaisons: oublierTraces(doc.liaisons, bouges) } : doc
 }
 
 /** Modifie repère, rotation ou propriétés. Les liaisons vers une broche disparue sont retirées. */
@@ -77,9 +79,20 @@ export function modifierComposant(
 }
 
 /** Quart de tour dans le sens des aiguilles d'une montre. */
+/** Retire le tracé des fils attachés à ces composants. */
+export function oublierTraces(liaisons: Liaison[], composants: Set<string>): Liaison[] {
+  return liaisons.map((l) => {
+    if (!l.trace || (!composants.has(l.de.composant) && !composants.has(l.vers.composant))) return l
+    const { trace: _, ...reste } = l
+    return reste
+  })
+}
+
 export function tourner(doc: SchemaDoc, id: string): SchemaDoc {
   const c = doc.composants.find((c) => c.id === id)
-  return c ? modifierComposant(doc, id, { rotation: ((c.rotation + 90) % 360) as Composant['rotation'] }) : doc
+  if (!c) return doc
+  const tourne = modifierComposant(doc, id, { rotation: ((c.rotation + 90) % 360) as Composant['rotation'] })
+  return { ...tourne, liaisons: oublierTraces(tourne.liaisons, new Set([id])) }
 }
 
 export function supprimer(doc: SchemaDoc, id: string): SchemaDoc {

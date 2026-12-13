@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { programme } from './programme.ts'
 
-export const VERSION_SCHEMA = 2
+export const VERSION_SCHEMA = 3
 
 export const DOMAINES = ['electrique', 'hydraulique', 'electronique', 'automate'] as const
 export const NOMS_DOMAINES: Record<Domaine, string> = {
@@ -40,6 +40,8 @@ const liaison = z.object({
   vers: extremite,
   nature: z.enum(NATURES),
   confiance,
+  /** Points de passage du fil, pour le dessiner comme sur le plan. Absent : tracé automatique. */
+  trace: z.array(z.tuple([coordonnee, coordonnee])).max(40).optional(),
 })
 
 const annotation = z.object({ id, texte: z.string().max(1000), x: coordonnee, y: coordonnee, confiance })
@@ -90,8 +92,16 @@ export function lireSchemaDoc(donnees: unknown): SchemaDoc {
   return schemaDoc.parse(migrer(donnees))
 }
 
-/** Version 1 → 2 : le programme d'automate prend sa forme définitive (réseaux, blocs, étapes). */
+/**
+ * Version 1 → 2 : le programme d'automate prend sa forme définitive (réseaux, blocs, étapes).
+ * Version 2 → 3 : les liaisons peuvent avoir un tracé (rien à convertir).
+ */
 function migrer(donnees: unknown): unknown {
+  const d = versV2(donnees) as { version?: unknown } | null
+  return d && typeof d === 'object' && d.version === 2 ? { ...d, version: 3 } : d
+}
+
+function versV2(donnees: unknown): unknown {
   const doc = donnees as { version?: unknown; programme?: { langage?: unknown; entreesSorties?: unknown } | null } | null
   if (!doc || typeof doc !== 'object' || doc.version !== 1) return donnees
   const ancien = doc.programme

@@ -7,7 +7,8 @@ const CLE_TEXTE = 'schemalab.texte'
 
 export const lireTheme = (): Theme => {
   const v = localStorage.getItem(CLE_THEME)
-  return v === 'clair' || v === 'sombre' ? v : 'auto'
+  // Sans choix de la personne : le bleu nuit « atelier ».
+  return v === 'clair' || v === 'auto' ? v : 'sombre'
 }
 export const lireTexte = (): Texte => (localStorage.getItem(CLE_TEXTE) === 'grand' ? 'grand' : 'normal')
 

@@ -60,6 +60,10 @@ export function simulerElec(doc: SchemaDoc, entree: EntreeElec): SortieElec {
   const declenche = (repere: string) =>
     doc.composants.some((c) => c.type === 'relais-thermique' && c.repere === repere && commandes[c.id] === 'declenche')
 
+  // Un contact auxiliaire peut suivre une bobine, ou la manette d'un sectionneur / disjoncteur de même repère.
+  const manuel = (repere: string) =>
+    !!repere && doc.composants.some((c) => ['sectionneur', 'disjoncteur', 'disjoncteur-moteur'].includes(c.type) && c.repere === repere && commandes[c.id] !== 'ouvert')
+
   function calculer(excites: Record<string, boolean>) {
     // 1. Quels contacts conduisent ?
     const arcs: Arc[] = doc.liaisons.map((l) => ({ a: `${l.de.composant}:${l.de.broche}`, b: `${l.vers.composant}:${l.vers.broche}`, sens: 'bi', imp: false, liaison: l.id }))
@@ -84,11 +88,12 @@ export function simulerElec(doc: SchemaDoc, entree: EntreeElec): SortieElec {
         case 'differentiel': lien(c, '1', '2'); lien(c, 'N', "N'"); break
         case 'relais-thermique': for (const [a, b] of [['1', '2'], ['3', '4'], ['5', '6']] as const) lien(c, a, b); break
         case 'contacts-puissance': trois(c, excite(c.repere, excites)); break
-        case 'contact-no': un(c, '13', '14', excite(c.repere, excites)); break
-        case 'contact-nf': un(c, '21', '22', !excite(c.repere, excites)); break
+        case 'contact-no': un(c, '13', '14', excite(c.repere, excites) || manuel(c.repere)); break
+        case 'contact-nf': un(c, '21', '22', !excite(c.repere, excites) && !manuel(c.repere)); break
         case 'contact-tempo': un(c, '17', '18', minuterieFinie(c.repere)); break
         case 'contact-tempo-nf': un(c, '55', '56', !minuterieFinie(c.repere)); break
         case 'contact-thermique': un(c, '95', '96', !declenche(c.repere)); break
+        case 'contact-thermique-no': un(c, '97', '98', declenche(c.repere)); break
         case 'bp-no': un(c, '13', '14', cmd === 'appuye'); break
         case 'bp-nf': un(c, '11', '12', cmd !== 'appuye'); break
         case 'arret-urgence': un(c, '11', '12', cmd !== 'enfonce'); break
@@ -210,7 +215,14 @@ export function simulerElec(doc: SchemaDoc, entree: EntreeElec): SortieElec {
         case 'moteur': {
           const phases = new Set(['U1', 'V1', 'W1'].flatMap((b) => [...noms(n(b), 'ac')]))
           e.actif = ['U1', 'V1', 'W1'].every((b) => noms(n(b), 'ac').size > 0) && phases.size >= 3
-          if (e.actif) marque(c, 'U1', 'V1', 'W1')
+          if (e.actif) {
+            marque(c, 'U1', 'V1', 'W1')
+            const sens = sensRotation(['U1', 'V1', 'W1'].map((b) => [...noms(n(b), 'ac')]))
+            if (sens) {
+              e.sens = sens
+              e.texte = sens === 'horaire' ? 'sens horaire' : 'sens inverse'
+            }
+          }
           break
         }
         case 'moteur-6-bornes': {
@@ -284,6 +296,11 @@ export function simulerElec(doc: SchemaDoc, entree: EntreeElec): SortieElec {
     const db = Math.min(Infinity, ...ordre(b, teinte === 'neg' ? 'neg' : teinte === 'pos' ? 'pos' : 'ac'))
     const versB = teinte === 'neg' ? da > db : da < db
     liaisons[l.id] = { etat: courant ? 'courant' : 'vivant', teinte, sens: versB ? 1 : -1 }
+    if (teinte === 'ac') {
+      const phases = new Set([...(r.etiquettes.get(a) ?? []), ...(r.etiquettes.get(b) ?? [])].filter((e) => e.genre === 'ac' && e.direct).map((e) => e.nom))
+      const p = phases.size === 1 ? ['L1', 'L2', 'L3'].indexOf([...phases][0]!) : -1
+      if (p >= 0) liaisons[l.id]!.phase = (p + 1) as 1 | 2 | 3
+    }
   }
 
   const restants = doc.composants
@@ -291,6 +308,13 @@ export function simulerElec(doc: SchemaDoc, entree: EntreeElec): SortieElec {
     .map((c) => dureeMs(c.proprietes.valeur) - (entree.minuteurs[c.id] ?? 0))
     .filter((t) => t > 0)
   return { excites, composants: r.etats, liaisons, alertes, restants, entreesAuto: r.entreesAuto }
+}
+
+/** Ordre des phases aux bornes d'un moteur : L1-L2-L3 (ou décalé) = horaire ; deux phases permutées = inverse. */
+function sensRotation(bornes: string[][]): 'horaire' | 'inverse' | null {
+  const p = bornes.map((noms) => (noms.length === 1 ? ['L1', 'L2', 'L3'].indexOf(noms[0]!) : -1))
+  if (p.includes(-1) || new Set(p).size !== 3) return null
+  return (p[1]! - p[0]! + 3) % 3 === 1 ? 'horaire' : 'inverse'
 }
 
 function racineNet(arcs: Arc[], depart: string): string {

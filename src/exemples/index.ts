@@ -2,10 +2,12 @@ import type { ContenuProjet } from '../lib/projets.ts'
 import { alimentation } from './alimentation.ts'
 import { commandeAutomate } from './commandeAutomate.ts'
 import { etoileTriangle } from './etoileTriangle.ts'
+import { inverseur } from './inverseur.ts'
 import { presse } from './presse.ts'
 import { fbdMarcheArret, grafcetVerin, ladderMarcheArret } from './automates.ts'
 
 export const exemples: { nom: string; description: string; creer: () => ContenuProjet }[] = [
+  { nom: 'Inversion de sens KM1 / KM2', description: 'Électrique : marche avant et arrière, verrouillage, défaut thermique', creer: inverseur },
   { nom: 'Démarrage étoile-triangle', description: 'Électrique : moteur, protections et arrêt d’urgence', creer: etoileTriangle },
   { nom: 'Commande 24 V avec automate', description: 'Électrique : boutons, capteur, contacteur et voyants', creer: commandeAutomate },
   { nom: 'Presse hydraulique', description: 'Hydraulique : vérin, distributeur 4/3, accumulateur', creer: presse },

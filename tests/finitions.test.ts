@@ -25,11 +25,12 @@ describe('réglages d’affichage', () => {
     document: { documentElement: racine },
   })
 
-  it('par défaut : thème automatique, texte normal, rien sur la page', () => {
+  it('par défaut : thème bleu nuit et texte normal', () => {
     appliquerReglages(racine as unknown as HTMLElement)
-    expect(lireTheme()).toBe('auto')
+    expect(lireTheme()).toBe('sombre')
     expect(lireTexte()).toBe('normal')
-    expect(racine.attrs.size).toBe(0)
+    expect(racine.attrs.get('data-theme')).toBe('sombre')
+    expect(racine.attrs.has('data-texte')).toBe(false)
   })
 
   it('le thème et la taille du texte se choisissent et se retrouvent', () => {
@@ -46,7 +47,7 @@ describe('réglages d’affichage', () => {
   it('une valeur inconnue est ignorée', () => {
     stockage.set('schemalab.theme', 'rose')
     stockage.set('schemalab.texte', 'énorme')
-    expect(lireTheme()).toBe('auto')
+    expect(lireTheme()).toBe('sombre')
     expect(lireTexte()).toBe('normal')
   })
 })
