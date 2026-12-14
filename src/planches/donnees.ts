@@ -205,7 +205,7 @@ function directSchema(): Planche {
   const back: Forme[] = [];
   back.push(T(150, 36, 'PUISSANCE 3 x 400 V ~', '#64748b', 11, 'middle', 700));
   back.push(T(580, 36, 'COMMANDE & SIGNALISATION (L3 / N)', '#64748b', 11, 'middle', 700));
-  back.push({ type: 'line', x1: 300, y1: 62, x2: 300, y2: 500, style: { stroke: '#1e293b', dash: '4 4' } });
+  back.push({ type: 'line', x1: 300, y1: 62, x2: 300, y2: 550, style: { stroke: '#1e293b', dash: '4 4' } });
   back.push(dashed(80, 125, 200, 125));
   back.push(dashed(100, 230, 200, 230));
   back.forEach(function (s: Forme) { s.layer = 'under'; });
@@ -224,38 +224,44 @@ function directSchema(): Planche {
   shapes.push(T(70, 130, 'Q1', '#e2e8f0', 13, 'end', 700));
   shapes.push(T(70, 235, 'KM1', '#38bdf8', 13, 'end', 700));
   shapes.push(T(230, 316, 'F1', '#fb923c', 13, 'start', 700));
-  shapes.push(T(440, 135, 'F1', '#fb923c', 13, 'start', 700));
-  shapes.push(T(408, 118, '95', '#94a3b8', 10, 'end'));
-  shapes.push(T(408, 146, '96', '#94a3b8', 10, 'end'));
-  shapes.push(T(640, 135, 'F1', '#fb923c', 13, 'start', 700));
-  shapes.push(T(608, 118, '97', '#94a3b8', 10, 'end'));
-  shapes.push(T(608, 146, '98', '#94a3b8', 10, 'end'));
-  shapes.push(T(388, 211, 'S1', '#f87171', 13, 'end', 700));
-  shapes.push(T(388, 306, 'S2', '#4ade80', 13, 'end', 700));
-  shapes.push(T(518, 306, 'KM1', '#38bdf8', 12, 'start', 700));
-  shapes.push(T(460, 388, 'KM1', '#38bdf8', 13, 'start', 700));
-  shapes.push(T(642, 384, 'H1', '#fdba74', 13, 'start', 700));
-  shapes.push(T(742, 384, 'H2', '#86efac', 13, 'start', 700));
-  shapes.push(T(642, 398, 'défaut', '#64748b', 10, 'start', 500));
-  shapes.push(T(742, 398, 'marche', '#64748b', 10, 'start', 500));
-  shapes.push(T(760, 458, 'N', '#a78bfa', 12, 'start', 700));
+  shapes.push(T(440, 125, 'Q1', '#e2e8f0', 13, 'start', 700));
+  shapes.push(T(408, 113, '13', '#94a3b8', 10, 'end'));
+  shapes.push(T(408, 138, '14', '#94a3b8', 10, 'end'));
+  shapes.push(T(440, 175, 'F1', '#fb923c', 13, 'start', 700));
+  shapes.push(T(408, 163, '95', '#94a3b8', 10, 'end'));
+  shapes.push(T(408, 191, '96', '#94a3b8', 10, 'end'));
+  shapes.push(T(640, 175, 'F1', '#fb923c', 13, 'start', 700));
+  shapes.push(T(608, 163, '97', '#94a3b8', 10, 'end'));
+  shapes.push(T(608, 191, '98', '#94a3b8', 10, 'end'));
+  shapes.push(T(388, 226, 'S0', '#f87171', 13, 'end', 700));
+  shapes.push(T(388, 276, 'S1', '#f87171', 13, 'end', 700));
+  shapes.push(T(388, 351, 'S2', '#4ade80', 13, 'end', 700));
+  shapes.push(T(518, 351, 'KM1', '#38bdf8', 12, 'start', 700));
+  shapes.push(T(460, 438, 'KM1', '#38bdf8', 13, 'start', 700));
+  shapes.push(T(642, 434, 'H1', '#fdba74', 13, 'start', 700));
+  shapes.push(T(742, 434, 'H2', '#86efac', 13, 'start', 700));
+  shapes.push(T(642, 448, 'défaut', '#64748b', 10, 'start', 500));
+  shapes.push(T(742, 448, 'marche', '#64748b', 10, 'start', 500));
+  shapes.push(T(760, 508, 'N', '#a78bfa', 12, 'start', 700));
 
   const W: Planche['wires'] = [];
   function w(net: string, pts: Point[]) { W.push({ net: net, pts: pts }); }
   w('up1', [[100, 60], [100, 110]]);
   w('up2', [[150, 60], [150, 110]]);
-  w('up3', [[200, 60], [200, 110]]); w('up3', [[200, 85], [720, 85]]);
+  w('up3', [[200, 60], [200, 110]]); w('up3', [[200, 85], [620, 85]]);
   w('dn1', [[100, 140], [100, 200]]); w('dn2', [[150, 140], [150, 200]]); w('dn3', [[200, 140], [200, 200]]);
   w('mU', [[100, 260], [100, 380], [132, 404]]);
   w('mV', [[150, 260], [150, 398]]);
   w('mW', [[200, 260], [200, 380], [168, 404]]);
-  w('up3', [[420, 85], [420, 110]]); w('up3', [[620, 85], [620, 110]]); w('up3', [[720, 85], [720, 366]]);
-  w('c1', [[420, 150], [420, 190]]);
-  w('c2', [[420, 220], [420, 260]]); w('c2', [[420, 260], [500, 260], [500, 280]]); w('c2', [[420, 260], [420, 280]]);
-  w('c3', [[420, 320], [420, 370]]); w('c3', [[500, 320], [500, 335], [420, 335]]);
-  w('n0', [[420, 396], [420, 440], [760, 440]]);
-  w('n0', [[620, 394], [620, 440]]); w('n0', [[720, 394], [720, 440]]);
-  w('h1a', [[620, 150], [620, 366]]);
+  w('up3', [[420, 85], [420, 105]]); w('up3', [[620, 85], [620, 155]]);
+  w('q', [[420, 135], [420, 155]]);
+  w('c1', [[420, 185], [420, 205]]);
+  w('c0', [[420, 235], [420, 255]]);
+  w('c2', [[420, 285], [420, 305]]); w('c2', [[420, 305], [500, 305], [500, 325]]); w('c2', [[420, 305], [420, 325]]);
+  w('c3', [[420, 365], [420, 420]]); w('c3', [[500, 365], [500, 380], [420, 380]]); w('c3', [[420, 395], [720, 395], [720, 416]]);
+  w('n0', [[420, 446], [420, 490], [760, 490]]);
+  w('n0', [[620, 444], [620, 490]]); w('n0', [[720, 444], [720, 490]]);
+  w('h1a', [[620, 185], [620, 416]]);
 
   const C: Contact[] = [];
   function c(x: number, y1: number, y2: number, a: string, b: string, closed: string, nc?: boolean, push?: string) {
@@ -264,28 +270,31 @@ function directSchema(): Planche {
   }
   c(100, 110, 140, 'up1', 'dn1', 'Q1'); c(150, 110, 140, 'up2', 'dn2', 'Q1'); c(200, 110, 140, 'up3', 'dn3', 'Q1');
   c(100, 200, 260, 'dn1', 'mU', 'KM1'); c(150, 200, 260, 'dn2', 'mV', 'KM1'); c(200, 200, 260, 'dn3', 'mW', 'KM1');
-  c(420, 110, 150, 'up3', 'c1', '!F1', true, '#fb923c');
-  c(420, 190, 220, 'c1', 'c2', '!S1', true, '#f87171');
-  c(420, 280, 320, 'c2', 'c3', 'S2', false, '#4ade80');
-  c(500, 280, 320, 'c2', 'c3', 'KM1');
-  c(620, 110, 150, 'up3', 'h1a', 'F1');
+  c(420, 105, 135, 'up3', 'q', 'Q1');
+  c(420, 155, 185, 'q', 'c1', '!F1', true, '#fb923c');
+  c(420, 205, 235, 'c1', 'c0', '!S0', true, '#f87171');
+  c(420, 255, 285, 'c0', 'c2', '!S1', true, '#f87171');
+  c(420, 325, 365, 'c2', 'c3', 'S2', false, '#4ade80');
+  c(500, 325, 365, 'c2', 'c3', 'KM1');
+  c(620, 155, 185, 'up3', 'h1a', 'F1');
 
   return {
         id: 'demarrage-direct',
     name: 'Démarrage direct 1 sens (Q1, KM1, F1)',
     title: 'Démarrage direct • commande L3/N',
-    description: 'Cliquez S2 pour démarrer KM1, S1 pour arrêter, F1 pour simuler un défaut thermique. Commande alimentée par L3 et le neutre.',
-    hint: 'S1 = arrêt (NF) • S2 = marche (NO) • KM1 = auto-maintien • commande L3 / N',
-    viewBox: [40, 20, 800, 510],
+    description: 'Cliquez S2 pour démarrer KM1, S1 ou S0 pour arrêter, F1 pour simuler un défaut thermique. Commande alimentée par L3 et le neutre.',
+    hint: 'S0 = arrêt d’urgence • S1 = arrêt (NF) • S2 = marche (NO) • KM1 = auto-maintien • commande L3 / N',
+    viewBox: [40, 20, 800, 560],
     legend: [
       { color: '#ef4444', label: 'Phase L1 (rouge)' }, { color: '#a0522d', label: 'Phase L2 (marron)' }, { color: '#d4d4d8', label: 'Phase L3 (gris)' },
       { color: '#a78bfa', label: 'Neutre' }, { color: '#22c55e', label: 'Courant dans bobine / voyant' }, { color: '#f97316', label: 'Défaut / court-circuit' }
     ],
     notes: [
       'Schéma de démarrage direct, un seul sens de marche : KM1 relie le moteur directement aux trois phases.',
-      'La commande est alimentée par L3 et le neutre, en amont du contacteur mais après Q1 pour la puissance seulement : les voyants restent alimentés Q1 ouvert.',
-      'S1 (arrêt, NF) est en série avec le contact NF 95-96 de F1. S2 (marche, NO) est shunté par le contact d\'auto-maintien de KM1.',
-      'H1 = défaut thermique (contact 97-98 de F1). H2 = marche (alimenté tant que KM1 est enclenché).',
+      'La commande est alimentée par L3 et le neutre. Le contact auxiliaire de Q1 la coupe : refermer Q1 ne redémarre pas le moteur.',
+      'S0 (arrêt d\'urgence), S1 (arrêt) et le contact NF 95-96 de F1 sont en série. S2 (marche) est shunté par le contact d\'auto-maintien de KM1.',
+      'H1 = défaut thermique (contact 97-98 de F1, alimenté même Q1 ouvert). H2 = marche, alimenté avec la bobine KM1.',
+      'Sur une vraie machine, l\'arrêt d\'urgence suit l\'analyse de risques. Avant toute intervention : consignation et VAT (NF C 18-510) par une personne habilitée.',
       'Pour comparer avec l\'inverseur, choisissez l\'autre schéma dans la liste en haut : l\'état de chaque schéma est conservé.'
     ],
     sources: [
@@ -295,13 +304,13 @@ function directSchema(): Planche {
       { id: 'N', net: 'n0', color: '#a78bfa', label: 'Neutre' }
     ],
     wires: W,
-    dots: [[200, 85], [420, 85], [620, 85], [720, 85], [420, 260], [420, 335], [620, 440], [720, 440]],
+    dots: [[200, 85], [420, 85], [420, 305], [420, 380], [420, 395], [620, 490], [720, 490]],
     contacts: C,
     loads: [
-      { id: 'KM1', a: 'c3', b: 'n0', draw: { kind: 'coil', x: 402, y: 370, w: 36, h: 26, color: '#38bdf8', onFill: '#065f46', onStroke: '#4ade80', label: 'KM1' },
+      { id: 'KM1', a: 'c3', b: 'n0', draw: { kind: 'coil', x: 402, y: 420, w: 36, h: 26, color: '#38bdf8', onFill: '#065f46', onStroke: '#4ade80', label: 'KM1' },
         logOn: 'KM1 enclenché (auto-maintien).', logOff: 'KM1 déclenché.' },
-      { id: 'H1', a: 'h1a', b: 'n0', draw: { kind: 'lamp', cx: 620, cy: 380, color: '#f97316' } },
-      { id: 'H2', a: 'up3', b: 'n0', draw: { kind: 'lamp', cx: 720, cy: 380, color: '#22c55e' } }
+      { id: 'H1', a: 'h1a', b: 'n0', draw: { kind: 'lamp', cx: 620, cy: 430, color: '#f97316' } },
+      { id: 'H2', a: 'c3', b: 'n0', draw: { kind: 'lamp', cx: 720, cy: 430, color: '#22c55e' } }
     ],
     motors: [
       { id: 'M3', cx: 150, cy: 430, r: 32, u: 'mU', v: 'mV', w: 'mW', label: 'M3~',
@@ -309,10 +318,11 @@ function directSchema(): Planche {
     ],
     inputs: [
       { id: 'Q1', kind: 'toggle', default: true, tone: 'main', place: 'header', label: 'Q1', onLabel: 'Q1 Fermé (400V)', offLabel: 'Q1 Ouvert (0V)',
-        hits: [[60, 100, 170, 50]], logOn: 'Q1 fermé : puissance sous tension.', logOff: 'Q1 ouvert : puissance hors tension (la commande reste alimentée).' },
-      { id: 'S1', kind: 'hold', tone: 'stop', label: 'Arrêt S1', hits: [[372, 184, 98, 42]], logOn: 'Bouton d\'arrêt S1 actionné.' },
-      { id: 'S2', kind: 'hold', tone: 'start', label: 'Marche S2', hits: [[372, 276, 98, 48]], logOn: 'Bouton marche S2 actionné.' },
-      { id: 'F1', kind: 'toggle', tone: 'fault', place: 'toolbar', label: 'Défaut F1', hits: [[85, 286, 130, 50], [372, 104, 98, 52], [572, 104, 98, 52]],
+        hits: [[60, 100, 170, 50], [372, 101, 98, 38]], logOn: 'Q1 fermé : puissance sous tension.', logOff: 'Q1 ouvert : puissance et commande de KM1 coupées.' },
+      { id: 'S0', kind: 'hold', verrouille: true, tone: 'stop', label: 'Arrêt d’urgence S0', hits: [[372, 200, 98, 40]], logOn: 'Arrêt d’urgence S0 enfoncé.', logOff: 'S0 déverrouillé.' },
+      { id: 'S1', kind: 'hold', tone: 'stop', label: 'Arrêt S1', hits: [[372, 250, 98, 40]], logOn: 'Bouton d\'arrêt S1 actionné.' },
+      { id: 'S2', kind: 'hold', tone: 'start', label: 'Marche S2', hits: [[372, 321, 98, 48]], logOn: 'Bouton marche S2 actionné.' },
+      { id: 'F1', kind: 'toggle', tone: 'fault', place: 'toolbar', label: 'Défaut F1', hits: [[85, 286, 130, 50], [372, 150, 98, 42], [572, 150, 98, 42]],
         logOn: 'F1 déclenché : contact 95-96 ouvert (KM1 coupé), contact 97-98 fermé (H1 allumé).', logOff: 'F1 réarmé : état normal rétabli.' }
     ],
     shapes: shapes,
@@ -351,15 +361,16 @@ function nmContact(sc: Planche, x: number, y1: number, name: string, desc: strin
   ];
 })(inverseur);
 (function (sc: Planche) {
-  nm(sc, 'inputs', 'Q1', 'Q1 — Sectionneur général', 'Coupe la puissance (la commande reste alimentée par L3 et le neutre).');
+  nm(sc, 'inputs', 'Q1', 'Q1 — Sectionneur général', 'Coupe la puissance et, par son contact auxiliaire, la commande de KM1.');
+  nm(sc, 'inputs', 'S0', 'S0 — Arrêt d\'urgence (NF)', 'Coupe la commande. Reste enfoncé jusqu\'au déverrouillage.');
   nm(sc, 'inputs', 'S1', 'S1 — Bouton d\'arrêt (NF)', 'Ouvre le circuit de commande et coupe KM1.');
   nm(sc, 'inputs', 'S2', 'S2 — Bouton marche (NO)', 'Enclenche KM1 (avec auto-maintien).');
   nm(sc, 'inputs', 'F1', 'F1 — Relais thermique', 'Protège le moteur. Déclenché : ouvre 95-96 (coupe KM1) et ferme 97-98 (allume H1).');
   nm(sc, 'loads', 'KM1', 'KM1 — Bobine du contacteur', 'Relie le moteur aux trois phases.');
   nm(sc, 'loads', 'H1', 'H1 — Voyant de défaut thermique', 'S\'allume quand F1 a déclenché.');
-  nm(sc, 'loads', 'H2', 'H2 — Voyant de présence tension', 'Allumé tant que la commande est sous tension.');
+  nm(sc, 'loads', 'H2', 'H2 — Voyant de marche', 'Allumé tant que KM1 est alimenté.');
   nm(sc, 'motors', 'M3', 'M3~ — Moteur asynchrone triphasé', 'Un seul sens de marche.');
-  nmContact(sc, 500, 280, 'KM1 — Contact d\'auto-maintien', 'En parallèle sur S2 : garde KM1 enclenché.');
+  nmContact(sc, 500, 325, 'KM1 — Contact d\'auto-maintien', 'En parallèle sur S2 : garde KM1 enclenché.');
   sc.tips = [
     { x: 85, y: 196, w: 130, h: 68, title: 'KM1 — Contacts de puissance', text: 'Alimentent le moteur en direct.', ref: 'KM1' }
   ];
