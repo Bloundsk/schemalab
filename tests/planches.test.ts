@@ -106,14 +106,14 @@ describe('étoile-triangle', () => {
 })
 
 describe('démarrage direct corrigé', () => {
-  it('rien ne redémarre sans appuyer sur S2, et H2 ne s’allume que moteur en marche', () => {
+  it('rien ne redémarre sans appuyer sur S2, et H2 signale la tension même Q1 ouvert', () => {
     for (const [arret, retour] of [['Q1', 'Q1'], ['F1', 'F1'], ['S0', 'S0'], ['S1', 'S1']] as const) {
       const t = pupitre(direct)
-      expect(!!t.etat().H2).toBe(false)
+      expect(t.etat().H2).toBe(true)
       t.appui('S2')
-      expect([t.etat().KM1, t.etat().H2]).toEqual([true, true])
+      expect(t.etat().KM1).toBe(true)
       t.regler(arret, arret !== 'Q1')
-      expect([!!t.etat().KM1, !!t.etat().H2, t.moteur()], arret).toEqual([false, false, 'stop'])
+      expect([!!t.etat().KM1, t.etat().H2, t.moteur()], arret).toEqual([false, true, 'stop'])
       t.regler(retour, retour === 'Q1')
       expect([!!t.etat().KM1, t.moteur()], arret).toEqual([false, 'stop'])
     }

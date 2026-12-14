@@ -20,7 +20,7 @@ export function demarrageDirect() {
   const bobine = p.pose('bobine-contacteur', 400, 500, { repere: '-KM1', proprietes: { valeur: '230 V AC' } })
   const no = p.pose('contact-thermique-no', 620, 140, { repere: '-F1' })
   const h1 = p.pose('voyant', 620, 500, { repere: '-H1', proprietes: { valeur: 'Défaut' } })
-  const h2 = p.pose('voyant', 720, 500, { repere: '-H2', proprietes: { valeur: 'Marche' } })
+  const h2 = p.pose('voyant', 720, 500, { repere: '-H2', proprietes: { valeur: 'Tension' } })
 
   p.relie(reseau, 'L1', q1, '1')
   p.relie(reseau, 'L2', q1, '3')
@@ -39,6 +39,8 @@ export function demarrageDirect() {
   p.relie(reseau, 'L3', auxQ1, '13', undefined, [[160, 50], [420, 50]])
   p.relie(auxQ1, '14', nf, '95')
   p.relie(reseau, 'L3', no, '97', undefined, [[160, 50], [640, 50]])
+  // -H2 : présence tension, pris directement sur l'alimentation, en amont de -Q1.
+  p.relie(reseau, 'L3', h2, 'X1', undefined, [[160, 50], [740, 50]])
   p.relie(nf, '96', s0, '11')
   p.relie(s0, '12', s1, '11')
   p.relie(s1, '12', s2, '13')
@@ -46,12 +48,10 @@ export function demarrageDirect() {
   p.relie(s2, '14', bobine, 'A1')
   p.relie(aux, '14', bobine, 'A1')
   p.relie(no, '98', h1, 'X1')
-  // -H2 signale la marche : il est alimenté avec la bobine -KM1.
-  p.relie(bobine, 'A1', h2, 'X1')
   p.relie(reseau, 'N', bobine, 'A2')
   p.relie(reseau, 'N', h1, 'X2')
   p.relie(reseau, 'N', h2, 'X2')
 
-  p.note('-S2 démarre -KM1, qui se maintient par son contact ; -H2 signale la marche. -S1 arrête, -S0 est l’arrêt d’urgence. -Q1 ouvert coupe aussi la commande. -F1 déclenché coupe -KM1 et allume -H1.', 100, 760)
+  p.note('-S2 démarre -KM1, qui se maintient par son contact. -H2 signale que l’installation est sous tension, même -Q1 ouvert. -S1 arrête, -S0 est l’arrêt d’urgence. -Q1 ouvert coupe aussi la commande. -F1 déclenché coupe -KM1 et allume -H1.', 100, 760)
   return p.projet('Démarrage direct 1 sens (Q1, KM1, F1)', 'Exemples')
 }

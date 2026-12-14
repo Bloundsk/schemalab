@@ -241,24 +241,24 @@ function directSchema(): Planche {
   shapes.push(T(642, 434, 'H1', '#fdba74', 13, 'start', 700));
   shapes.push(T(742, 434, 'H2', '#86efac', 13, 'start', 700));
   shapes.push(T(642, 448, 'défaut', '#64748b', 10, 'start', 500));
-  shapes.push(T(742, 448, 'marche', '#64748b', 10, 'start', 500));
+  shapes.push(T(742, 448, 'tension', '#64748b', 10, 'start', 500));
   shapes.push(T(760, 508, 'N', '#a78bfa', 12, 'start', 700));
 
   const W: Planche['wires'] = [];
   function w(net: string, pts: Point[]) { W.push({ net: net, pts: pts }); }
   w('up1', [[100, 60], [100, 110]]);
   w('up2', [[150, 60], [150, 110]]);
-  w('up3', [[200, 60], [200, 110]]); w('up3', [[200, 85], [620, 85]]);
+  w('up3', [[200, 60], [200, 110]]); w('up3', [[200, 85], [720, 85]]);
   w('dn1', [[100, 140], [100, 200]]); w('dn2', [[150, 140], [150, 200]]); w('dn3', [[200, 140], [200, 200]]);
   w('mU', [[100, 260], [100, 380], [132, 404]]);
   w('mV', [[150, 260], [150, 398]]);
   w('mW', [[200, 260], [200, 380], [168, 404]]);
-  w('up3', [[420, 85], [420, 105]]); w('up3', [[620, 85], [620, 155]]);
+  w('up3', [[420, 85], [420, 105]]); w('up3', [[620, 85], [620, 155]]); w('up3', [[720, 85], [720, 416]]);
   w('q', [[420, 135], [420, 155]]);
   w('c1', [[420, 185], [420, 205]]);
   w('c0', [[420, 235], [420, 255]]);
   w('c2', [[420, 285], [420, 305]]); w('c2', [[420, 305], [500, 305], [500, 325]]); w('c2', [[420, 305], [420, 325]]);
-  w('c3', [[420, 365], [420, 420]]); w('c3', [[500, 365], [500, 380], [420, 380]]); w('c3', [[420, 395], [720, 395], [720, 416]]);
+  w('c3', [[420, 365], [420, 420]]); w('c3', [[500, 365], [500, 380], [420, 380]]);
   w('n0', [[420, 446], [420, 490], [760, 490]]);
   w('n0', [[620, 444], [620, 490]]); w('n0', [[720, 444], [720, 490]]);
   w('h1a', [[620, 185], [620, 416]]);
@@ -293,7 +293,7 @@ function directSchema(): Planche {
       'Schéma de démarrage direct, un seul sens de marche : KM1 relie le moteur directement aux trois phases.',
       'La commande est alimentée par L3 et le neutre. Le contact auxiliaire de Q1 la coupe : refermer Q1 ne redémarre pas le moteur.',
       'S0 (arrêt d\'urgence), S1 (arrêt) et le contact NF 95-96 de F1 sont en série. S2 (marche) est shunté par le contact d\'auto-maintien de KM1.',
-      'H1 = défaut thermique (contact 97-98 de F1, alimenté même Q1 ouvert). H2 = marche, alimenté avec la bobine KM1.',
+      'H1 = défaut thermique (contact 97-98 de F1). H2 = présence tension : branché sur L3 en amont de Q1, il reste allumé Q1 ouvert.',
       'Sur une vraie machine, l\'arrêt d\'urgence suit l\'analyse de risques. Avant toute intervention : consignation et VAT (NF C 18-510) par une personne habilitée.',
       'Pour comparer avec l\'inverseur, choisissez l\'autre schéma dans la liste en haut : l\'état de chaque schéma est conservé.'
     ],
@@ -304,13 +304,13 @@ function directSchema(): Planche {
       { id: 'N', net: 'n0', color: '#a78bfa', label: 'Neutre' }
     ],
     wires: W,
-    dots: [[200, 85], [420, 85], [420, 305], [420, 380], [420, 395], [620, 490], [720, 490]],
+    dots: [[200, 85], [420, 85], [420, 305], [420, 380], [620, 490], [720, 85], [720, 490]],
     contacts: C,
     loads: [
       { id: 'KM1', a: 'c3', b: 'n0', draw: { kind: 'coil', x: 402, y: 420, w: 36, h: 26, color: '#38bdf8', onFill: '#065f46', onStroke: '#4ade80', label: 'KM1' },
         logOn: 'KM1 enclenché (auto-maintien).', logOff: 'KM1 déclenché.' },
       { id: 'H1', a: 'h1a', b: 'n0', draw: { kind: 'lamp', cx: 620, cy: 430, color: '#f97316' } },
-      { id: 'H2', a: 'c3', b: 'n0', draw: { kind: 'lamp', cx: 720, cy: 430, color: '#22c55e' } }
+      { id: 'H2', a: 'up3', b: 'n0', draw: { kind: 'lamp', cx: 720, cy: 430, color: '#22c55e' } }
     ],
     motors: [
       { id: 'M3', cx: 150, cy: 430, r: 32, u: 'mU', v: 'mV', w: 'mW', label: 'M3~',
@@ -368,7 +368,7 @@ function nmContact(sc: Planche, x: number, y1: number, name: string, desc: strin
   nm(sc, 'inputs', 'F1', 'F1 — Relais thermique', 'Protège le moteur. Déclenché : ouvre 95-96 (coupe KM1) et ferme 97-98 (allume H1).');
   nm(sc, 'loads', 'KM1', 'KM1 — Bobine du contacteur', 'Relie le moteur aux trois phases.');
   nm(sc, 'loads', 'H1', 'H1 — Voyant de défaut thermique', 'S\'allume quand F1 a déclenché.');
-  nm(sc, 'loads', 'H2', 'H2 — Voyant de marche', 'Allumé tant que KM1 est alimenté.');
+  nm(sc, 'loads', 'H2', 'H2 — Voyant de présence tension', 'Indique que l\'installation est sous tension, même Q1 ouvert.');
   nm(sc, 'motors', 'M3', 'M3~ — Moteur asynchrone triphasé', 'Un seul sens de marche.');
   nmContact(sc, 500, 325, 'KM1 — Contact d\'auto-maintien', 'En parallèle sur S2 : garde KM1 enclenché.');
   sc.tips = [
