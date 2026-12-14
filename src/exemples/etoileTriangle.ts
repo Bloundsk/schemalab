@@ -10,7 +10,7 @@ export function etoileTriangle() {
   const ligne = p.pose('contacts-puissance', 100, 300, { repere: '-K1' })
   const thermique = p.pose('relais-thermique', 100, 420, { repere: '-F1', proprietes: { valeur: '29 A' } })
   const moteur = p.pose('moteur-6-bornes', 100, 540, { repere: '-M1' })
-  const triangle = p.pose('contacts-puissance', 0, 420, { repere: '-K3' })
+  const triangle = p.pose('contacts-puissance', -40, 420, { repere: '-K3' })
   const etoile = p.pose('contacts-puissance', 100, 700, { repere: '-K2' })
   const terre = p.pose('terre', 220, 620)
 
@@ -45,15 +45,15 @@ export function etoileTriangle() {
   const marche = p.pose('bp-no', 390, 560, { repere: '-S3', proprietes: { valeur: 'Marche' } })
   const maintien = p.pose('contact-no', 470, 560, { repere: '-K1' })
 
-  const tempoNF = p.pose('contact-tempo-nf', 550, 660, { repere: '-K4' })
-  const tempoNO = p.pose('contact-tempo', 640, 660, { repere: '-K4' })
-  const verrouEtoile = p.pose('contact-nf', 550, 740, { repere: '-K3' })
-  const verrouTriangle = p.pose('contact-nf', 640, 740, { repere: '-K2' })
+  const tempoNF = p.pose('contact-tempo-nf', 580, 660, { repere: '-K4' })
+  const tempoNO = p.pose('contact-tempo', 690, 660, { repere: '-K4' })
+  const verrouEtoile = p.pose('contact-nf', 580, 740, { repere: '-K3' })
+  const verrouTriangle = p.pose('contact-nf', 690, 740, { repere: '-K2' })
 
   const k1 = p.pose('bobine-contacteur', 390, 840, { repere: '-K1', proprietes: { fonction: 'Ligne', valeur: 'Ligne' } })
-  const k4 = p.pose('bobine-tempo', 470, 840, { repere: '-K4', proprietes: { valeur: '8 s' } })
-  const k2 = p.pose('bobine-contacteur', 550, 840, { repere: '-K2', proprietes: { fonction: 'Étoile', valeur: 'Étoile' } })
-  const k3 = p.pose('bobine-contacteur', 640, 840, { repere: '-K3', proprietes: { fonction: 'Triangle', valeur: 'Triangle' } })
+  const k4 = p.pose('bobine-tempo', 490, 840, { repere: '-K4', proprietes: { valeur: '8 s' } })
+  const k2 = p.pose('bobine-contacteur', 580, 840, { repere: '-K2', proprietes: { fonction: 'Étoile', valeur: 'Étoile' } })
+  const k3 = p.pose('bobine-contacteur', 690, 840, { repere: '-K3', proprietes: { fonction: 'Triangle', valeur: 'Triangle' } })
 
   p.relie(sect, '2', alim, 'L')
   p.relie(reseau, 'N', alim, 'N')

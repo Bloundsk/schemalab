@@ -39,6 +39,8 @@ async function schemaAvecPompe(page: Page) {
 test('un exemple correct : aucun problème trouvé', async ({ page }) => {
   await connecter(page)
   await page.getByRole('button', { name: /^Démarrage étoile-triangle/ }).click()
+  // L'étoile-triangle s'ouvre sur l'écran simulateur : on passe au dessin.
+  await page.getByRole('button', { name: 'Modifier le dessin' }).click()
   await expect(page.locator('.react-flow__node').first()).toBeVisible()
   await expect(page.locator('.pastille')).toHaveCount(0)
   await page.getByRole('button', { name: 'Vérifier' }).click()

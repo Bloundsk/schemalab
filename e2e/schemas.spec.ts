@@ -82,6 +82,7 @@ for (const exemple of ['Démarrage étoile-triangle', 'Commande 24 V avec automa
   test(`l’exemple « ${exemple} » s’ouvre`, async ({ page }, info) => {
     await connecter(page)
     await page.getByRole('button', { name: new RegExp(exemple) }).click()
+    if (exemple === 'Démarrage étoile-triangle') await page.getByRole('button', { name: 'Modifier le dessin' }).click()
     await expect(page.locator('.react-flow__node').first()).toBeVisible()
     expect(await page.locator('.react-flow__edge').count()).toBeGreaterThan(5)
     await page.waitForTimeout(500)

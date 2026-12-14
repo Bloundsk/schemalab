@@ -26,6 +26,8 @@ async function connecter(page: Page, niveau: 'pro' | 'decouverte') {
 async function ouvrirEtoileTriangle(page: Page, niveau: 'pro' | 'decouverte') {
   await connecter(page, niveau)
   await page.getByRole('button', { name: /^Démarrage étoile-triangle/ }).click()
+  // L'étoile-triangle s'ouvre sur l'écran simulateur : on passe au dessin.
+  await page.getByRole('button', { name: 'Modifier le dessin' }).click()
   await expect(page.locator('.react-flow__node').first()).toBeVisible()
   await page.getByRole('button', { name: 'Dépanner' }).click()
   await expect(page.getByLabel('Dépannage')).toBeVisible()

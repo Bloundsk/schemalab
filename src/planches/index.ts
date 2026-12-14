@@ -1,6 +1,7 @@
 // Quel dessin fait à la main correspond à un schéma ? Seulement s'il a exactement les mêmes appareils et les mêmes liaisons
 // que l'exemple : dès qu'on le modifie, l'écran normal reprend la main.
 import { demarrageDirect } from '../exemples/demarrageDirect.ts'
+import { etoileTriangle } from '../exemples/etoileTriangle.ts'
 import { moteurHydraulique, verinHydraulique } from '../exemples/hydrauliques.ts'
 import { inverseur } from '../exemples/inverseur.ts'
 import type { SchemaDoc } from '../model/schemaDoc.ts'
@@ -17,7 +18,7 @@ export function signature(doc: SchemaDoc): string {
   return `${doc.domaine}|${appareils.join()}|${fils.join()}`
 }
 
-export type Dessinee = { sorte: 'electrique'; planche: Planche } | { sorte: 'hydraulique'; planche: PlancheHydro }
+export type Dessinee = { sorte: 'electrique'; planche: Planche } | { sorte: 'hydraulique'; planche: PlancheHydro } | { sorte: 'auto' }
 
 let connues: Map<string, Dessinee> | undefined
 
@@ -27,6 +28,8 @@ export function plancheDe(doc: SchemaDoc): Dessinee | null {
     [signature(demarrageDirect().doc), { sorte: 'electrique', planche: direct }],
     [signature(verinHydraulique().doc), { sorte: 'hydraulique', planche: verin }],
     [signature(moteurHydraulique().doc), { sorte: 'hydraulique', planche: moteurHydro }],
+    // Premier essai du dessin automatique, avant de l'étendre à tous les schémas.
+    [signature(etoileTriangle().doc), { sorte: 'auto' }],
   ])
   return connues.get(signature(doc)) ?? null
 }

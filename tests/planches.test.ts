@@ -20,14 +20,17 @@ function pupitre(p: Planche) {
   return { regler, appui: (id: string) => { regler(id, true); regler(id, false) }, etat: () => etat, journal, moteur: () => lire(p, etat).moteurs.M3 }
 }
 
+/** La planche faite à la main d'un schéma, s'il en a une. */
+const faite = (d: Parameters<typeof plancheDe>[0]) => { const r = plancheDe(d); return r && r.sorte !== 'auto' ? r.planche : null }
+
 describe('dessins faits à la main', () => {
   it('ne s’affichent que pour le schéma exact : modifié, l’écran normal reprend', () => {
     const doc = exempleInverseur().doc
-    expect(plancheDe(doc)?.planche).toBe(inverseur)
-    expect(plancheDe(demarrageDirect().doc)?.planche).toBe(direct)
-    expect(plancheDe(etoileTriangle().doc)).toBeNull()
+    expect(faite(doc)).toBe(inverseur)
+    expect(faite(demarrageDirect().doc)).toBe(direct)
+    expect(plancheDe(etoileTriangle().doc)?.sorte).toBe('auto')
     const appareil = doc.composants[3]!
-    expect(plancheDe(deplacer(doc, new Map([[appareil.id, { x: 900, y: 900 }]])))?.planche).toBe(inverseur)
+    expect(faite(deplacer(doc, new Map([[appareil.id, { x: 900, y: 900 }]])))).toBe(inverseur)
     expect(plancheDe(supprimer(doc, appareil.id))).toBeNull()
   })
 

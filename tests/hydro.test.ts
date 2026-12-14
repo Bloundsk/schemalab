@@ -28,11 +28,13 @@ function banc(p: PlancheHydro) {
   }
 }
 
+const faite = (d: Parameters<typeof plancheDe>[0]) => { const r = plancheDe(d); return r && r.sorte !== 'auto' ? r.planche : null }
+
 describe('circuits hydrauliques', () => {
   it('chaque dessin s’affiche pour son exemple, et plus quand le distributeur change', () => {
-    expect(plancheDe(verinHydraulique().doc)?.planche).toBe(verin)
+    expect(faite(verinHydraulique().doc)).toBe(verin)
     const doc = moteurHydraulique().doc
-    expect(plancheDe(doc)?.planche).toBe(moteurHydro)
+    expect(faite(doc)).toBe(moteurHydro)
     const d = doc.composants.find((x) => x.repere === '-D1')!
     expect(plancheDe(modifierComposant(doc, d.id, { proprietes: { ...d.proprietes, centre: 'fermé' } }))).toBeNull()
   })
