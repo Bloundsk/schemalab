@@ -144,8 +144,9 @@ function Atelier({ projet, projets, etat, moi }: Props) {
   const [etapeVisite, setEtapeVisite] = useState<string | null>(null)
   const anim = useAnimation(doc, anime)
   // Schéma qui a un dessin fait à la main : on l'ouvre sur ce dessin, les outils habituels restent à un clic.
-  const planche = useMemo(() => plancheDe(doc), [doc])
-  const [outils, setOutils] = useState(false)
+  const planche = useMemo(() => plancheDe(doc, projet.nom), [doc, projet.nom])
+  // Ouvert sur les outils (schéma encore incomplet), on y reste : le dessin ne les remplace pas en pleine saisie.
+  const [outils, setOutils] = useState(() => !plancheDe(projet.doc))
   const surPlanche = !!planche && !outils
   const [noeuds, setNoeuds] = useState<Noeuds>(() => noeudsDe(doc, null))
   const { screenToFlowPosition, fitView } = useReactFlow()

@@ -1,5 +1,5 @@
 // Quel dessin fait à la main correspond à un schéma ? Seulement s'il a exactement les mêmes appareils et les mêmes liaisons
-// que l'exemple : dès qu'on le modifie, l'écran normal reprend la main.
+// que l'exemple : dès qu'on le modifie, le dessin automatique (auto.ts) ou l'écran normal reprend la main.
 import { alimentation } from '../exemples/alimentation.ts'
 import { commandeAutomate } from '../exemples/commandeAutomate.ts'
 import { demarrageDirect } from '../exemples/demarrageDirect.ts'
@@ -15,6 +15,7 @@ import { planche as automate } from './automate.ts'
 import { moteurHydro, presseHydro, verin } from './hydro/donnees.ts'
 import type { PlancheHydro } from './hydro/types.ts'
 import type { Planche } from './types.ts'
+import { plancheAuto } from './auto.ts'
 
 export function signature(doc: SchemaDoc): string {
   // La position centrale d'un distributeur change le fonctionnement : elle fait partie de la signature.
@@ -28,7 +29,8 @@ export type Dessinee = { sorte: 'electrique'; planche: Planche } | { sorte: 'hyd
 
 let connues: Map<string, Dessinee> | undefined
 
-export function plancheDe(doc: SchemaDoc): Dessinee | null {
+/** Le dessin fait à la main s'il existe, sinon le dessin automatique quand il sait représenter le schéma. */
+export function plancheDe(doc: SchemaDoc, titre?: string): Dessinee | null {
   connues ??= new Map<string, Dessinee>([
     [signature(inverseur().doc), { sorte: 'electrique', planche: plancheInverseur }],
     [signature(demarrageDirect().doc), { sorte: 'electrique', planche: direct }],
@@ -39,5 +41,8 @@ export function plancheDe(doc: SchemaDoc): Dessinee | null {
     [signature(alimentation().doc), { sorte: 'electrique', planche: alim }],
     [signature(commandeAutomate().doc), { sorte: 'electrique', planche: automate }],
   ])
-  return connues.get(signature(doc)) ?? null
+  const faite = connues.get(signature(doc))
+  if (faite) return faite
+  const auto = plancheAuto(doc, titre)
+  return auto && { sorte: 'electrique', planche: auto }
 }
