@@ -32,6 +32,12 @@ function dessin(): Planche {
     T(592, 450, '~', '#f8fafc', 16, 'middle', 700),
     T(638, 482, '=', '#f8fafc', 16, 'middle', 700),
     ...fuse(597, 515, 26),
+    ...fuse(597, 360, 26),
+    T(565, 378, 'F3', '#cbd5e1', 12, 'end', 700),
+    T(218, 648, '17 A', '#94a3b8', 10, 'end'),
+    boite(770, 176, 100, 40, '!Q2'),
+    T(828, 201, 'Q2', '#fb923c', 13, 'start', 700),
+    T(796, 188, '13', '#94a3b8', 10, 'end'), T(796, 210, '14', '#94a3b8', 10, 'end'),
     // étoile : point neutre
     { type: 'line', x1: 250, y1: 815, x2: 323, y2: 815, style: { stroke: '#cbd5e1', strokeWidth: 3 } },
     // moteur : terre
@@ -58,10 +64,10 @@ function dessin(): Planche {
     T(618, 502, '+', '#94a3b8', 11, 'end'),
     T(640, 502, '−', '#94a3b8', 11, 'start'),
 
-    T(828, 224, 'F1', '#fb923c', 13, 'start', 700),
-    T(796, 208, '95', '#94a3b8', 10, 'end'), T(796, 238, '96', '#94a3b8', 10, 'end'),
-    T(778, 301, 'S1', '#f87171', 13, 'end', 700),
-    T(778, 381, 'S2', '#f87171', 13, 'end', 700),
+    T(828, 249, 'F1', '#fb923c', 13, 'start', 700),
+    T(796, 236, '95', '#94a3b8', 10, 'end'), T(796, 260, '96', '#94a3b8', 10, 'end'),
+    T(778, 311, 'S1', '#f87171', 13, 'end', 700),
+    T(778, 389, 'S2', '#f87171', 13, 'end', 700),
     T(778, 466, 'S3', '#4ade80', 13, 'end', 700),
     T(882, 466, 'K1', '#38bdf8', 12, 'start', 700),
     T(1022, 584, 'K4', '#38bdf8', 12, 'start', 700), ...tempo(580, 1000),
@@ -79,7 +85,7 @@ function dessin(): Planche {
   W('up1', [250, 190], [250, 270]); W('up2', [288, 190], [288, 270]); W('up3', [323, 190], [323, 270])
   W('n', [358, 190], [358, 240], [632, 240], [632, 430])
   W('q1', [250, 300], [250, 340]); W('q2', [288, 300], [288, 340]); W('q3', [323, 300], [323, 340])
-  W('q1', [250, 318], [597, 318], [597, 430])
+  W('q1', [250, 318], [597, 318], [597, 360]); W('q1', [597, 386], [597, 430])
   W('d1', [250, 370], [250, 420]); W('d2', [288, 370], [288, 420]); W('d3', [323, 370], [323, 420])
   W('m1', [250, 480], [250, 650], [270, 668]); W('m2', [288, 480], [288, 658]); W('m3', [323, 480], [323, 650], [306, 668])
   W('m1', [250, 500], [390, 500], [390, 540]); W('m2', [288, 510], [428, 510], [428, 540]); W('m3', [323, 520], [463, 520], [463, 540])
@@ -87,10 +93,11 @@ function dessin(): Planche {
   W('w2', [390, 600], [390, 752], [250, 752]); W('u2', [428, 600], [428, 743], [288, 743]); W('v2', [463, 600], [463, 734], [323, 734])
   W('et', [250, 815], [323, 815])
   W('pos', [597, 490], [597, 515]); W('pos', [597, 541], [597, 600], [738, 600], [738, 157], [808, 157])
-  W('pos', [808, 157], [808, 200])
-  W('c1', [808, 240], [808, 280])
-  W('c2', [808, 315], [808, 360])
-  W('c3', [808, 395], [808, 440]); W('c3', [808, 420], [870, 420], [870, 440])
+  W('pos', [808, 157], [808, 180])
+  W('c0', [808, 212], [808, 228])
+  W('c1', [808, 262], [808, 290])
+  W('c2', [808, 322], [808, 368])
+  W('c3', [808, 400], [808, 440]); W('c3', [808, 420], [870, 420], [870, 440])
   W('c4', [808, 484], [808, 718]); W('c4', [870, 484], [870, 505], [808, 505])
   W('c4', [808, 525], [1100, 525]); W('c4', [900, 525], [900, 718]); W('c4', [1000, 525], [1000, 560]); W('c4', [1100, 525], [1100, 560])
   W('e1', [1000, 600], [1000, 630]); W('k2', [1000, 670], [1000, 718])
@@ -106,9 +113,10 @@ function dessin(): Planche {
   C(250, 420, 480, 'd1', 'm1', 'K1'); C(288, 420, 480, 'd2', 'm2', 'K1'); C(323, 420, 480, 'd3', 'm3', 'K1')
   C(390, 540, 600, 'm1', 'w2', 'K3'); C(428, 540, 600, 'm2', 'u2', 'K3'); C(463, 540, 600, 'm3', 'v2', 'K3')
   C(250, 765, 815, 'w2', 'et', 'K2'); C(288, 765, 815, 'u2', 'et', 'K2'); C(323, 765, 815, 'v2', 'et', 'K2')
-  C(808, 200, 240, 'pos', 'c1', '!F1', true, '#fb923c')
-  C(808, 280, 315, 'c1', 'c2', '!S1', true, '#f87171')
-  C(808, 360, 395, 'c2', 'c3', '!S2', true, '#f87171')
+  C(808, 180, 212, 'pos', 'c0', 'Q2', false, undefined, 'Q2 — Contact auxiliaire du disjoncteur', 'Coupe la commande quand Q2 s’ouvre : pas de redémarrage seul au réarmement.')
+  C(808, 228, 262, 'c0', 'c1', '!F1', true, '#fb923c')
+  C(808, 290, 322, 'c1', 'c2', '!S1', true, '#f87171')
+  C(808, 368, 400, 'c2', 'c3', '!S2', true, '#f87171')
   C(808, 440, 484, 'c3', 'c4', 'S3', false, '#4ade80')
   C(870, 440, 484, 'c3', 'c4', 'K1', false, undefined, 'K1 — Contact d’auto-maintien', 'Garde K1 enclenché après relâchement de S3.')
   C(1000, 560, 600, 'c4', 'e1', '!K4T', true, undefined, 'K4 — Contact temporisé NF', 'S’ouvre au bout de 8 s : fin du couplage étoile.')
@@ -137,7 +145,10 @@ function dessin(): Planche {
     notes: [
       'K1 (ligne) et K2 (étoile) démarrent le moteur ; au bout de 8 s, la temporisation K4 coupe K2 puis K3 couple le moteur en triangle.',
       'K2 et K3 sont verrouillés par leurs contacts NF croisés : les deux ensemble mettraient les trois phases en court-circuit.',
-      'L’alimentation T1 donne le 24 V de la commande ; F2 la protège.',
+      'L’alimentation T1 donne le 24 V de la commande : F3 protège son primaire, F2 sa sortie.',
+      'Le contact auxiliaire de Q2 coupe la commande : après un déclenchement, il faut réarmer puis rappuyer sur S3.',
+      'F1 est sur les enroulements : réglage 0,58 × le courant du moteur (environ 17 A pour 29 A). Le moteur doit être prévu pour 400 V en triangle (plaque 400/690 V).',
+      'Sur une vraie machine, on ajoute en général un verrouillage mécanique entre K2 et K3, en plus des contacts électriques.',
       'S3 (marche) est shunté par le contact d’auto-maintien de K1. S1, S2 et le contact 95-96 de F1 sont en série : un seul suffit à tout couper.',
       'Exemple simplifié. Sur une vraie machine, l’arrêt d’urgence suit l’analyse de risques. Avant toute intervention : consignation et VAT (NF C 18-510) par une personne habilitée.',
     ],
@@ -169,16 +180,17 @@ function dessin(): Planche {
         logOn: 'Q1 fermé : sous tension.', logOff: 'Q1 ouvert : puissance et commande hors tension.', name: 'Q1 — Sectionneur général', desc: 'Coupe la puissance et l’alimentation de la commande.' },
       { id: 'Q2', kind: 'toggle', default: true, tone: 'main', place: 'header', label: 'Q2', onLabel: 'Q2 Enclenché', offLabel: 'Q2 Ouvert', hits: [[215, 330, 135, 50]],
         logOn: 'Q2 enclenché.', logOff: 'Q2 ouvert : moteur hors tension.', name: 'Q2 — Disjoncteur moteur', desc: 'Protège le départ moteur.' },
-      { id: 'S1', kind: 'hold', verrouille: true, tone: 'stop', label: 'Arrêt d’urgence S1', hits: [[748, 278, 90, 40]], logOn: 'Arrêt d’urgence S1 enfoncé.', logOff: 'S1 déverrouillé.', name: 'S1 — Arrêt d’urgence (NF)', desc: 'Coupe toute la commande. Reste enfoncé jusqu’au déverrouillage.' },
-      { id: 'S2', kind: 'hold', tone: 'stop', label: 'Arrêt S2', hits: [[748, 358, 90, 40]], logOn: 'Bouton d’arrêt S2 actionné.', name: 'S2 — Bouton d’arrêt (NF)', desc: 'Arrêt normal du moteur.' },
+      { id: 'S1', kind: 'hold', verrouille: true, tone: 'stop', label: 'Arrêt d’urgence S1', hits: [[748, 286, 90, 40]], logOn: 'Arrêt d’urgence S1 enfoncé.', logOff: 'S1 déverrouillé.', name: 'S1 — Arrêt d’urgence (NF)', desc: 'Coupe toute la commande. Reste enfoncé jusqu’au déverrouillage.' },
+      { id: 'S2', kind: 'hold', tone: 'stop', label: 'Arrêt S2', hits: [[748, 364, 90, 40]], logOn: 'Bouton d’arrêt S2 actionné.', name: 'S2 — Bouton d’arrêt (NF)', desc: 'Arrêt normal du moteur.' },
       { id: 'S3', kind: 'hold', tone: 'start', label: 'Marche S3', hits: [[752, 438, 82, 50]], logOn: 'Bouton marche S3 actionné.', name: 'S3 — Bouton marche (NO)', desc: 'Lance le démarrage étoile-triangle.' },
-      { id: 'F1', kind: 'toggle', tone: 'fault', place: 'toolbar', label: 'Défaut F1', hits: [[230, 610, 115, 36], [770, 196, 100, 48]],
+      { id: 'F1', kind: 'toggle', tone: 'fault', place: 'toolbar', label: 'Défaut F1', hits: [[230, 610, 115, 36], [770, 222, 100, 46]],
         logOn: 'F1 déclenché : contact 95-96 ouvert, toute la commande est coupée.', logOff: 'F1 réarmé : état normal rétabli.', name: 'F1 — Relais thermique', desc: 'Protège le moteur. Déclenché : ouvre 95-96.' },
     ],
     shapes,
     tips: [
       pastilleZone(578, 430, 74, 60, 'T1 — Alimentation 24 V', 'Fournit la tension du circuit de commande.', 'T1'),
       pastilleZone(560, 515, 100, 26, 'F2 — Fusible 24 V', 'Protège le circuit de commande.'),
+      pastilleZone(560, 360, 100, 26, 'F3 — Fusible primaire', 'Protège l’alimentation T1, branchée en amont de Q2.'),
       pastilleZone(238, 418, 100, 64, 'K1 — Contacts de ligne', 'Alimentent le moteur.', 'K1'),
       pastilleZone(378, 538, 100, 64, 'K3 — Contacts triangle', 'Couplent les enroulements en triangle.', 'K3'),
       pastilleZone(238, 763, 100, 56, 'K2 — Contacts étoile', 'Réunissent les fins d’enroulements.', 'K2'),

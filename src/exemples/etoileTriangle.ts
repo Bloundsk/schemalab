@@ -8,7 +8,7 @@ export function etoileTriangle() {
   const sect = p.pose('sectionneur', 100, 80, { repere: '-Q1' })
   const disj = p.pose('disjoncteur-moteur', 100, 180, { repere: '-Q2', proprietes: { valeur: '24–32 A' } })
   const ligne = p.pose('contacts-puissance', 100, 300, { repere: '-K1' })
-  const thermique = p.pose('relais-thermique', 100, 420, { repere: '-F1', proprietes: { valeur: '29 A' } })
+  const thermique = p.pose('relais-thermique', 100, 420, { repere: '-F1', proprietes: { valeur: '17 A' } })
   const moteur = p.pose('moteur-6-bornes', 100, 540, { repere: '-M1' })
   const triangle = p.pose('contacts-puissance', -40, 420, { repere: '-K3' })
   const etoile = p.pose('contacts-puissance', 100, 700, { repere: '-K2' })
@@ -38,12 +38,16 @@ export function etoileTriangle() {
 
   // Commande 24 V
   const alim = p.pose('alimentation-24v', 390, 100, { repere: '-T1' })
-  const fusible = p.pose('fusible', 390, 220, { repere: '-F2' })
-  const defaut = p.pose('contact-thermique', 390, 300, { repere: '-F1' })
-  const urgence = p.pose('arret-urgence', 390, 380, { repere: '-S1' })
-  const arret = p.pose('bp-nf', 390, 460, { repere: '-S2', proprietes: { valeur: 'Arrêt' } })
-  const marche = p.pose('bp-no', 390, 560, { repere: '-S3', proprietes: { valeur: 'Marche' } })
-  const maintien = p.pose('contact-no', 470, 560, { repere: '-K1' })
+  const fusible = p.pose('fusible', 390, 190, { repere: '-F2' })
+  // Contact auxiliaire du disjoncteur : sans lui, le moteur redémarrerait seul au réarmement de -Q2.
+  const auxQ2 = p.pose('contact-no', 390, 260, { repere: '-Q2' })
+  // Protection du primaire de l'alimentation, piquée en amont de -Q2.
+  const primaire = p.pose('fusible', 290, 40, { repere: '-F3', rotation: 270 })
+  const defaut = p.pose('contact-thermique', 390, 340, { repere: '-F1' })
+  const urgence = p.pose('arret-urgence', 390, 420, { repere: '-S1' })
+  const arret = p.pose('bp-nf', 390, 500, { repere: '-S2', proprietes: { valeur: 'Arrêt' } })
+  const marche = p.pose('bp-no', 390, 580, { repere: '-S3', proprietes: { valeur: 'Marche' } })
+  const maintien = p.pose('contact-no', 470, 580, { repere: '-K1' })
 
   const tempoNF = p.pose('contact-tempo-nf', 580, 660, { repere: '-K4' })
   const tempoNO = p.pose('contact-tempo', 690, 660, { repere: '-K4' })
@@ -55,10 +59,12 @@ export function etoileTriangle() {
   const k2 = p.pose('bobine-contacteur', 580, 840, { repere: '-K2', proprietes: { fonction: 'Étoile', valeur: 'Étoile' } })
   const k3 = p.pose('bobine-contacteur', 690, 840, { repere: '-K3', proprietes: { fonction: 'Triangle', valeur: 'Triangle' } })
 
-  p.relie(sect, '2', alim, 'L')
+  p.relie(sect, '2', primaire, '1')
+  p.relie(primaire, '2', alim, 'L')
   p.relie(reseau, 'N', alim, 'N')
   p.relie(alim, '+', fusible, '1')
-  p.relie(fusible, '2', defaut, '95')
+  p.relie(fusible, '2', auxQ2, '13')
+  p.relie(auxQ2, '14', defaut, '95')
   p.relie(defaut, '96', urgence, '11')
   p.relie(urgence, '12', arret, '11')
   p.relie(arret, '12', marche, '13')
@@ -78,8 +84,8 @@ export function etoileTriangle() {
   p.relie(k3, 'A2', alim, '-')
 
   p.note(
-    'Démarrage étoile-triangle : -K1 et -K2 (étoile) démarrent le moteur ; après 8 s, -K4 coupe -K2 et enclenche -K3 (triangle).',
-    360, 0,
+    'Démarrage étoile-triangle : -K1 et -K2 (étoile) démarrent le moteur ; après 8 s, -K4 coupe -K2 et enclenche -K3 (triangle). Moteur à câbler en triangle sous 400 V (plaque 400/690 V). -F1 est sur les enroulements : réglage 0,58 × In, soit environ 17 A.',
+    520, 0,
   )
   p.note(
     'Exemple simplifié. Sur une vraie machine, l’arrêt d’urgence suit l’analyse de risques (souvent avec un module de sécurité). Avant toute intervention : consignation et VAT (NF C 18-510) par une personne habilitée.',
