@@ -211,8 +211,53 @@ function Distributeur({ p, q, c }: Vue) {
   )
 }
 
+function Clapet({ q }: Vue) {
+  return (
+    <>
+      <g transform={place(q)}>
+        <rect x={-10} y={-11} width={20} height={22} fill={C.fond} stroke="none" />
+        <path d="M-18 0 H-7 M9 0 H18 M9 -10 L1 0 L9 10" />
+        <circle cx={-1} cy={0} r={6} fill={C.fond} />
+      </g>
+      <Texte x={q.x + 18} y={q.y + 4} ancre="start">{q.id}</Texte>
+    </>
+  )
+}
+
+function Accumulateur({ p, q, etat }: Vue) {
+  const stock = (etat[`acc_${q.id}`] as number) || 0
+  const huile = Math.min(1, stock / p.pmax) * 28
+  return (
+    <>
+      <g transform={place(q)}>
+        <rect x={-13} y={-24} width={26} height={40} rx={13} fill={C.fond} />
+        <rect x={-10} y={14 - huile} width={20} height={huile} rx={4} fill={couleur(stock, p.pmax)} stroke="none" opacity={0.7} />
+        <line x1={-12} y1={14 - huile - 1} x2={12} y2={14 - huile - 1} />
+        <path d="M0 16 V22" />
+      </g>
+      <Texte x={q.x + 20} y={q.y - 10} ancre="start">{q.id}</Texte>
+    </>
+  )
+}
+
+function Robinet({ q, etat }: Vue) {
+  const ouvert = !!etat[q.run!]
+  const teinte = ouvert ? C.alerte : C.trait
+  return (
+    <>
+      <g transform={place(q)}>
+        <rect x={-13} y={-10} width={26} height={20} fill={C.fond} stroke="none" />
+        <path d="M-18 0 H-12 M12 0 H18" />
+        <polygon points="-12,-9 -12,9 0,0" fill={ouvert ? 'none' : C.eteint} stroke={teinte} />
+        <polygon points="12,-9 12,9 0,0" fill={ouvert ? 'none' : C.eteint} stroke={teinte} />
+      </g>
+      <Texte x={q.x + 16} y={q.y + 4} ancre="start">{`${q.id} ${ouvert ? 'ouvert' : 'fermé'}`}</Texte>
+    </>
+  )
+}
+
 const DESSINS: Record<Piece['type'], (v: Vue) => ReactNode> = {
-  tank: Reservoir, pump: Pompe, relief: Limiteur, throttle: Etrangleur, filter: Filtre, gauge: Manometre, hmotor: Moteur, cyl: Verin, dcv: Distributeur,
+  tank: Reservoir, pump: Pompe, relief: Limiteur, throttle: Etrangleur, filter: Filtre, gauge: Manometre, hmotor: Moteur, cyl: Verin, dcv: Distributeur, check: Clapet, accu: Accumulateur, valve: Robinet,
 }
 
 interface Props { planche: PlancheHydro; etat: EtatH; calcul: Calcul; flux: boolean; gestes: Gestes }

@@ -12,6 +12,10 @@ export function presse() {
   const limiteur = p.pose('limiteur-pression', 100, 360, { repere: '-RM1', proprietes: { valeur: '180 bar' } })
   const bacLimiteur = p.pose('reservoir', 100, 480, { repere: '-CM1' })
 
+  // Soupape de sécurité propre à l'accumulateur.
+  const securite = p.pose('limiteur-pression', -40, 360, { repere: '-RM3', proprietes: { valeur: '200 bar' } })
+  const bacSecurite = p.pose('reservoir', -40, 480, { repere: '-CM1' })
+
   const filtreRetour = p.pose('filtre', 330, 280, { repere: '-HQ2' })
   const bacRetour = p.pose('reservoir', 330, 400, { repere: '-CM1' })
 
@@ -24,7 +28,9 @@ export function presse() {
   p.relie(crepine, 'A', pompe, 'S', 'retour')
   p.relie(pompe, 'P', antiRetour, 'A', 'pression')
   p.relie(antiRetour, 'B', distributeur, 'P', 'pression')
-  p.relie(antiRetour, 'B', limiteur, 'P', 'pression')
+  p.relie(pompe, 'P', limiteur, 'P', 'pression')
+  p.relie(antiRetour, 'B', securite, 'P', 'pression')
+  p.relie(securite, 'T', bacSecurite, 'T', 'retour')
   p.relie(antiRetour, 'B', accumulateur, 'P', 'pression')
   p.relie(accumulateur, 'P', manometre, 'P', 'pression')
   p.relie(accumulateur, 'P', decharge, 'A', 'pression')
@@ -35,7 +41,7 @@ export function presse() {
   p.relie(distributeur, 'T', filtreRetour, 'A', 'retour')
   p.relie(filtreRetour, 'B', bacRetour, 'T', 'retour')
 
-  p.note('Presse : la pompe -GP1 met l’huile sous pression, le distributeur 4/3 fait sortir ou rentrer le vérin. -RM1 limite la pression.', 420, 0)
+  p.note('Presse : la pompe -GP1 met l’huile sous pression, le distributeur 4/3 fait sortir ou rentrer le vérin. -RM1 limite la pression, -RM3 protège l’accumulateur.', 420, 0)
   p.note(
     'Avant intervention : consigner, caler la charge, vider l’accumulateur par -QM2 et vérifier 0 bar sur -PG1.',
     420, 100,

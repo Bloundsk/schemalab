@@ -1,4 +1,4 @@
-// Tes deux circuits hydrauliques : mêmes positions, mêmes réglages, mêmes textes.
+// Les circuits hydrauliques : tes deux circuits (mêmes positions, mêmes textes) et la presse, sur le même modèle.
 import type { Point } from '../types.ts'
 import type { Piece, PlancheHydro } from './types.ts'
 
@@ -93,3 +93,56 @@ function hydMotorSchema(): PlancheHydro {
 
 export const verin = hydCylSchema()
 export const moteurHydro = hydMotorSchema()
+
+function hydPresse(): PlancheHydro {
+  const parts: Piece[] = [], wires: PlancheHydro['wires'] = []
+  const W = (net: string, ...pts: Point[]) => { wires.push({ net, pts }) }
+  parts.push({ id: 'CM1', type: 'tank', x: 110, y: 560, net: 'T', name: 'CM1 — Réservoir d’huile', desc: 'Stocke l’huile à la pression atmosphérique.' })
+  parts.push({ id: 'HQ1', type: 'filter', x: 110, y: 527, rot: 270, a: 'T', b: 'S', name: 'HQ1 — Crépine d’aspiration', desc: 'Protège la pompe des grosses impuretés.' })
+  parts.push({ id: 'GP1', type: 'pump', x: 110, y: 470, in: 'S', out: 'P0', flow: 'DEB', run: 'POMPE', name: 'GP1 — Pompe à cylindrée fixe', desc: 'Fournit un débit constant ; la pression vient de la résistance du circuit.' })
+  parts.push({ id: 'RM1', type: 'relief', x: 190, y: 445, a: 'P0', b: 'T', setting: 'REG', name: 'RM1 — Limiteur de pression', desc: 'Placé à la sortie de la pompe, avant le clapet : il la protège et fixe la pression de travail.' })
+  parts.push({ id: 'RM2', type: 'check', x: 110, y: 380, rot: 270, a: 'P0', b: 'P', name: 'RM2 — Clapet anti-retour', desc: 'L’huile passe vers le circuit mais ne revient pas vers la pompe : la pression reste dans l’accumulateur.' })
+  parts.push({ id: 'RM3', type: 'relief', x: 40, y: 375, a: 'P', b: 'T', tare: 200, name: 'RM3 — Soupape de sécurité de l’accumulateur', desc: 'Protège l’accumulateur (tarage fixe 200 bar). Plombée : on n’y touche pas.' })
+  parts.push({ id: 'PG1', type: 'gauge', x: 190, y: 290, net: 'P', max: 250, name: 'PG1 — Manomètre', desc: 'À lire à 0 bar avant toute intervention.' })
+  parts.push({ id: 'CM2', type: 'accu', x: 250, y: 270, a: 'P', name: 'CM2 — Accumulateur', desc: 'Réserve d’huile sous pression (gaz d’un côté, huile de l’autre). Il reste chargé quand la pompe est arrêtée.' })
+  parts.push({ id: 'QM2', type: 'valve', x: 300, y: 390, rot: 90, a: 'P', b: 'T', run: 'DECH', name: 'QM2 — Robinet de décharge', desc: 'Vide l’accumulateur vers le réservoir avant une intervention.' })
+  parts.push({ id: 'QM1', type: 'dcv', x: 330, y: 120, s: 60, ports: { P: 'P', T: 'R', A: 'A', B: 'B' }, name: 'QM1 — Distributeur 4/3 à commande électrique',
+    desc: 'Centre fermé : au repos le vérin est bloqué. Y1 fait sortir la tige (pressage), Y2 la fait rentrer.',
+    positions: [
+      { name: 'Y1 actionné : pressage', when: 'Y1 && !Y2', label: 'Y1', links: [['P', 'A'], ['B', 'T']] },
+      { name: 'Repos : centre fermé', default: true, links: [['P', null], ['T', null], ['A', null], ['B', null]] },
+      { name: 'Y2 actionné : remontée', when: 'Y2 && !Y1', label: 'Y2', links: [['P', 'B'], ['A', 'T']] }] })
+  parts.push({ id: 'HQ2', type: 'filter', x: 435, y: 420, rot: 90, a: 'R', b: 'T', name: 'HQ2 — Filtre de retour', desc: 'Filtre l’huile qui revient au réservoir.' })
+  parts.push({ id: 'MM1', type: 'cyl', x: 290, y: 30, w: 240, h: 36, a: 'A', b: 'B', bore: 80, rod: 56, stroke: 300, load: 'CHG', loadRet: 0, init: 0, name: 'MM1 — Vérin de presse', desc: 'Alésage 80 mm, tige 56 mm, course 300 mm. À 180 bar il pousse environ 9 tonnes.' })
+  W('T', [110, 566], [110, 545]); W('S', [110, 509], [110, 490])
+  W('P0', [110, 450], [110, 398]); W('P0', [110, 420], [190, 420], [190, 430])
+  W('T', [190, 460], [190, 566], [110, 566])
+  W('P', [110, 362], [110, 330], [405, 330], [405, 180])
+  W('P', [110, 330], [40, 330], [40, 360]); W('P', [190, 330], [190, 304]); W('P', [250, 330], [250, 292]); W('P', [300, 330], [300, 372])
+  W('T', [40, 390], [40, 566], [110, 566]); W('T', [300, 408], [300, 566], [110, 566])
+  W('R', [435, 180], [435, 402]); W('T', [435, 438], [435, 566], [110, 566])
+  W('A', [405, 120], [405, 92], [306, 92], [306, 66]); W('B', [435, 120], [435, 106], [514, 106], [514, 66])
+  const inputs: PlancheHydro['inputs'] = [
+    { id: 'POMPE', kind: 'toggle', default: false, tone: 'main', place: 'toolbar', label: 'Pompe', onLabel: 'Pompe : MARCHE', offLabel: 'Pompe : ARRÊT', logOn: 'Pompe démarrée.', logOff: 'Pompe arrêtée.', name: 'Moteur de la pompe', desc: 'Démarre ou arrête la pompe.', hits: [[78, 444, 64, 52]] },
+    { id: 'Y1', kind: 'toggle', default: false, tone: 'start', place: 'toolbar', label: 'Y1', onLabel: 'Y1 : pressage', offLabel: 'Y1 : repos', logOn: 'Électro Y1 excitée : pressage.', logOff: 'Électro Y1 relâchée.', name: 'Électroaimant Y1', desc: 'Commande la sortie de tige.', hits: [[304, 128, 28, 44]] },
+    { id: 'Y2', kind: 'toggle', default: false, tone: 'start2', place: 'toolbar', label: 'Y2', onLabel: 'Y2 : remontée', offLabel: 'Y2 : repos', logOn: 'Électro Y2 excitée : remontée.', logOff: 'Électro Y2 relâchée.', name: 'Électroaimant Y2', desc: 'Commande la rentrée de tige.', hits: [[508, 128, 28, 44]] },
+    { id: 'DECH', kind: 'toggle', default: false, tone: 'fault', place: 'toolbar', label: 'QM2', onLabel: 'QM2 : OUVERT', offLabel: 'QM2 : fermé', logOn: 'Robinet de décharge QM2 ouvert.', logOff: 'Robinet de décharge QM2 refermé.', name: 'QM2 — Robinet de décharge', desc: 'Vide l’accumulateur.', hits: [[282, 370, 36, 40]] },
+    { id: 'DEB', kind: 'range', min: 4, max: 40, step: 1, default: 20, unit: 'L/min', label: 'Débit' },
+    { id: 'REG', kind: 'range', min: 40, max: 190, step: 5, default: 180, unit: 'bar', label: 'Tarage' },
+    { id: 'CHG', kind: 'range', min: 0, max: 100000, step: 1000, default: 40000, unit: 'N', label: 'Effort' },
+  ]
+  return {
+    id: 'hydr-presse', name: 'Presse hydraulique',
+    description: 'Pompe, accumulateur, distributeur 4/3 et vérin de presse. Démarrez la pompe, pressez avec Y1, remontez avec Y2, puis arrêtez la pompe et regardez ce que fait l’accumulateur.',
+    hint: 'Pompe → Y1 (pressage) / Y2 (remontée) → arrêt → QM2 pour décharger', viewBox: [0, 0, 850, 610], pmax: 250,
+    parts, wires, dots: [[110, 420], [110, 330], [190, 330], [250, 330], [300, 330], [110, 566], [190, 566], [300, 566]], inputs, legend: HY_LEGEND,
+    notes: [
+      'Arrêter la pompe ne suffit pas : l’accumulateur CM2 garde la pression et peut encore faire bouger le vérin.',
+      'Avant intervention : consigner, caler la charge, ouvrir QM2 et vérifier 0 bar sur PG1.',
+      'Circuit de principe : les protections de la machine (protecteur, commande bimanuelle, arrêt d’urgence) ne sont pas représentées et ne se contournent jamais.',
+      'Simulation simplifiée à but pédagogique : pertes de charge et compressibilité de l’huile négligées.',
+    ],
+  }
+}
+
+export const presseHydro = hydPresse()

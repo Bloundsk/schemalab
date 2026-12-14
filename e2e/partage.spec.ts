@@ -52,6 +52,7 @@ async function partagerAvecMoi(page: Page, droit: 'lecture' | 'ecriture') {
 
 async function ouvrirExemple(page: Page) {
   await page.getByRole('button', { name: /^Presse hydraulique/ }).click()
+  await page.getByRole('button', { name: 'Modifier le dessin' }).click()
   await expect(page.locator('.react-flow__node').first()).toBeVisible()
   await page.getByRole('button', { name: 'Retour aux projets' }).click()
 }
@@ -67,11 +68,11 @@ test('un projet partagé en lecture seule se voit et s’anime, mais ne se modif
   await expect(page.getByText('Lecture seule : ce projet est partagé avec vous')).toBeVisible()
   await expect(page.getByRole('button', { name: '+ Symbole' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Dessiner' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Annuler' })).toHaveCount(0)
-  // Toujours animable : le mode Animer est en marche.
-  await expect(page.getByRole('note').filter({ hasText: 'Simulation simplifiée' })).toBeVisible()
-  await page.keyboard.press('Delete')
-  await expect(page.locator('.react-flow__node').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Modifier le dessin' })).toHaveCount(0)
+  // Toujours animable : le dessin fait à la main reste manœuvrable.
+  await expect(page.getByText(/Simulation simplifiée — ne remplace pas/)).toBeVisible()
+  await page.locator('.sim-plan-tete').getByRole('button', { name: 'Pompe : ARRÊT' }).click()
+  await expect(page.getByText('Pompe démarrée.')).toBeVisible()
 })
 
 test('un projet partagé en modification se modifie, mais ne se supprime ni ne se repartage', async ({ page }) => {
@@ -87,6 +88,7 @@ test('un projet partagé en modification se modifie, mais ne se supprime ni ne s
   await expect(page.getByRole('button', { name: 'Supprimer' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Partager' })).toHaveCount(0)
   await page.locator('.projet').getByRole('button', { name: /^Presse hydraulique/ }).first().click()
+  await page.getByRole('button', { name: 'Modifier le dessin' }).click()
   await expect(page.getByRole('button', { name: '+ Symbole' })).toBeVisible()
   await expect(page.getByText('Lecture seule')).toHaveCount(0)
 })

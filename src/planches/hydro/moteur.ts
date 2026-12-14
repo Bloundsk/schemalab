@@ -11,6 +11,7 @@ export const REPOS = '#475569'
 export const NOMS: Record<Piece['type'], string> = {
   tank: 'Réservoir', pump: 'Pompe', relief: 'Limiteur de pression', throttle: 'Étrangleur réglable',
   filter: 'Filtre', dcv: 'Distributeur', cyl: 'Vérin double effet', hmotor: 'Moteur hydraulique', gauge: 'Manomètre',
+  check: 'Clapet anti-retour', accu: 'Accumulateur', valve: 'Robinet',
 }
 export const nomDe = (p: Piece) => p.name || `${NOMS[p.type]} ${p.id}`
 
@@ -31,6 +32,7 @@ export function positionRepos(p: Piece): number {
 
 export const ORIFICES: Record<Piece['type'], string[]> = {
   tank: ['t'], pump: ['in', 'out'], relief: ['a', 'b'], throttle: ['a', 'b'], filter: ['a', 'b'],
+  check: ['a', 'b'], valve: ['a', 'b'], accu: ['p'],
   gauge: ['p'], cyl: ['a', 'b'], hmotor: ['a', 'b'], dcv: ['P', 'T', 'A', 'B'],
 }
 
@@ -40,6 +42,9 @@ export function orifice(p: Piece, nom: string): Point {
     case 'tank': return tourne(p, 0, 6)
     case 'pump': return nom === 'out' ? tourne(p, 0, -20) : tourne(p, 0, 20)
     case 'relief': return nom === 'a' ? tourne(p, 0, -15) : tourne(p, 0, 15)
+    case 'accu': return tourne(p, 0, 22)
+    case 'check':
+    case 'valve':
     case 'throttle':
     case 'filter': return nom === 'a' ? tourne(p, -18, 0) : tourne(p, 18, 0)
     case 'gauge': return tourne(p, 0, 14)
@@ -62,6 +67,9 @@ export function cadre(p: Piece): [number, number, number, number] {
     case 'relief': lb = [-14, -16, 56, 32]; break
     case 'throttle': lb = [-20, -14, 40, 28]; break
     case 'filter': lb = [-20, -13, 40, 26]; break
+    case 'check':
+    case 'valve': lb = [-20, -14, 40, 28]; break
+    case 'accu': lb = [-16, -26, 32, 48]; break
     case 'gauge': lb = [-16, -16, 32, 32]; break
     case 'hmotor': { const r = p.r ?? 30; lb = [-r - 2, -r - 2, 2 * r + 18, 2 * r + 4]; break }
     case 'cyl': return [p.x, p.y - 14, p.w!, p.h! + 14]
@@ -83,6 +91,7 @@ export function etatInitial(p: PlancheHydro): EtatH {
   const e: EtatH = {}
   for (const i of p.inputs) e[i.id] = i.kind === 'range' ? i.default : i.kind === 'toggle' ? !!i.default : false
   for (const q of p.parts) if (q.type === 'cyl') e[`pos_${q.id}`] = (q.init ?? 0) * q.stroke!
+  for (const q of p.parts) if (q.type === 'accu') e[`acc_${q.id}`] = 0
   return e
 }
 
@@ -101,9 +110,15 @@ export interface Calcul {
   cases: Record<string, number>
   pmaxVue: number
   statut: 'idle' | 'load' | 'move' | 'relief' | 'fault'
+  /** Accumulateurs : pression visée et vitesse de variation (bar/s). */
+  accus: Record<string, { cible: number; vitesse: number }>
   /** Numéro de tuyauterie de chaque nom de net. */
   net: (nom: string) => number
 }
+
+/** Débit fourni par un accumulateur chargé, et pression sous laquelle il ne peut plus rien faire. */
+const DEBIT_ACCU = 15
+const SEUIL_ACCU = 5
 
 interface Arete { a: number; b: number; piece: Piece; pa: string; pb: string; etrangleur?: boolean }
 interface Voisin { vers: number; arete: Arete; depuis: 'a' | 'b' }
@@ -132,7 +147,7 @@ export function calculer(p: PlancheHydro, etat: EtatH, piege: Record<number, num
 
   const r: Calcul = {
     pression: Array<number>(nb).fill(NaN), flux: {}, infos: {}, alertes: [], enMouvement: false,
-    vitesse: {}, regime: {}, pompes: [], limiteurs: {}, cases: {}, pmaxVue: 0, statut: 'idle', net,
+    vitesse: {}, regime: {}, pompes: [], limiteurs: {}, cases: {}, pmaxVue: 0, statut: 'idle', accus: {}, net,
   }
   const alerte = (ton: TonAlerte, texte: string) => r.alertes.push({ ton, texte })
 
@@ -141,7 +156,7 @@ export function calculer(p: PlancheHydro, etat: EtatH, piege: Record<number, num
     r.cases[d.id] = i >= 0 ? i : positionRepos(d)
   }
   const aretes: Arete[] = p.parts
-    .filter((q) => q.type === 'filter' || q.type === 'throttle')
+    .filter((q) => q.type === 'filter' || q.type === 'throttle' || q.type === 'check' || (q.type === 'valve' && vrai(q.run!)))
     .map((q) => ({ a: net(q.a!), b: net(q.b!), piece: q, pa: 'a', pb: 'b', etrangleur: q.type === 'throttle' }))
   for (const d of de('dcv')) {
     for (const [x, y] of d.positions![r.cases[d.id]!]!.links) {
@@ -152,7 +167,8 @@ export function calculer(p: PlancheHydro, etat: EtatH, piege: Record<number, num
   for (const e of aretes) {
     if (e.etrangleur && ouvertureDe(e.piece) <= 0.001) continue
     adj[e.a]!.push({ vers: e.b, arete: e, depuis: 'a' })
-    adj[e.b]!.push({ vers: e.a, arete: e, depuis: 'b' })
+    // Un clapet anti-retour ne laisse passer que de a vers b.
+    if (e.piece.type !== 'check') adj[e.b]!.push({ vers: e.a, arete: e, depuis: 'b' })
   }
 
   const bacs = de('tank').map((q) => ({ q, net: net(q.net!) }))
@@ -190,38 +206,69 @@ export function calculer(p: PlancheHydro, etat: EtatH, piege: Record<number, num
   let limite = false
   let enDecharge = false
 
-  for (const pompe of de('pump')) {
-    const commandee = pompe.run ? vrai(pompe.run) : true
-    const Q = val(pompe.flow)
-    const on = commandee && Q > 0
-    const rec = { id: pompe.id, marche: on, debit: on ? Q : 0, pression: 0 }
-    r.pompes.push(rec)
-    if (!on) continue
-    marche = true
-    const sortie = net(pompe.out!)
+  const robinetOuvert = de('valve').some((q) => vrai(q.run!))
+  const vide = (id: string) => (etat[`acc_${id}`] as number | undefined) ?? 0
+  // Les pompes d'abord, puis les accumulateurs que les pompes n'alimentent pas.
+  for (const source of [...de('pump'), ...de('accu')]) {
+    const estAccu = source.type === 'accu'
+    let Q: number
+    let sortie: number
+    const stock = estAccu ? vide(source.id) : 0
+    const rec = { id: source.id, marche: false, debit: 0, pression: 0 }
+    if (estAccu) {
+      sortie = net(source.a!)
+      if (!Number.isNaN(r.pression[sortie]!)) continue
+      Q = DEBIT_ACCU
+      const atteint = chercher(sortie)
+      if (bacAtteint(atteint) || stock <= SEUIL_ACCU) {
+        // Vidange vers le réservoir, ou accumulateur trop peu chargé pour travailler.
+        const bas = bacAtteint(atteint)
+        if (bas && stock > SEUIL_ACCU) {
+          marquer(sortie, 'src', orifice(source, 'p'))
+          marquerChemin(chemin(atteint, bas.net))
+          marquer(bas.net, 'snk', orifice(bas.q, 't'))
+        }
+        for (let n = 0; n < nb; n++) if (atteint.vus[n] && !estBac(n)) poser(n, stock)
+        r.accus[source.id] = bas ? { cible: 0, vitesse: 70 } : { cible: stock, vitesse: 0 }
+        continue
+      }
+    } else {
+      const commandee = source.run ? vrai(source.run) : true
+      Q = val(source.flow)
+      const on = commandee && Q > 0
+      rec.marche = on
+      rec.debit = on ? Q : 0
+      r.pompes.push(rec)
+      if (!on) continue
+      marche = true
+      sortie = net(source.out!)
+    }
     const vivant = chercher(sortie)
-    const bac = bacAtteint(vivant)
-    marquer(sortie, 'src', orifice(pompe, 'out'))
-    const aspiration = net(pompe.in!)
-    const bacAspiration = bacAtteint(chercher(aspiration))
-    if (bacAspiration) { marquer(aspiration, 'snk', orifice(pompe, 'in')); marquer(bacAspiration.net, 'src', orifice(bacAspiration.q, 't')) }
-    if (bac) {
-      marquerChemin(chemin(vivant, bac.net))
-      marquer(bac.net, 'snk', orifice(bac.q, 't'))
-      for (let n = 0; n < nb; n++) if (vivant.vus[n]) poser(n, 2)
-      rec.pression = 2
-      enDecharge = true
-      alerte('info', 'La pompe débite directement au réservoir (centre ouvert) : pas de pression, pas d’effort.')
-      continue
+    marquer(sortie, 'src', orifice(source, estAccu ? 'p' : 'out'))
+    if (!estAccu) {
+      const bac = bacAtteint(vivant)
+      const aspiration = net(source.in!)
+      const bacAspiration = bacAtteint(chercher(aspiration))
+      if (bacAspiration) { marquer(aspiration, 'snk', orifice(source, 'in')); marquer(bacAspiration.net, 'src', orifice(bacAspiration.q, 't')) }
+      if (bac) {
+        marquerChemin(chemin(vivant, bac.net))
+        marquer(bac.net, 'snk', orifice(bac.q, 't'))
+        for (let n = 0; n < nb; n++) if (vivant.vus[n]) poser(n, 2)
+        rec.pression = 2
+        enDecharge = true
+        alerte('info', robinetOuvert ? 'Robinet de décharge ouvert : la pompe débite directement au réservoir, pas de pression.' : 'La pompe débite directement au réservoir (centre ouvert) : pas de pression, pas d’effort.')
+        continue
+      }
     }
     let limiteur: Piece | null = null
     let tarage: number | null = null
     for (const l of de('relief')) {
       if (!vivant.vus[net(l.a!)]) continue
-      const s = val(l.setting)
+      const s = l.tare ?? val(l.setting)
       if (tarage === null || s < tarage) { tarage = s; limiteur = l }
     }
-    const plafondP = tarage ?? pmax
+    if (estAccu) limiteur = null
+    const plafondP = estAccu ? stock : (tarage ?? pmax)
 
     const mobiles: Mobile[] = []
     for (const a of [...de('cyl'), ...de('hmotor')]) {
@@ -247,7 +294,7 @@ export function calculer(p: PlancheHydro, etat: EtatH, piege: Record<number, num
       }
       m.bloque = m.bute || m.besoin >= plafondP - 0.5
       if (m.bute) alerte('info', `${nomDe(a)} est en fin de course : la pompe ne peut plus qu’envoyer son débit au limiteur.`)
-      else if (m.bloque) alerte('warn', `Charge trop lourde sur ${nomDe(a)} : il faut ${Math.round(m.besoin)} bar, le limiteur est réglé à ${Math.round(plafondP)} bar. Rien ne bouge.`)
+      else if (m.bloque && !estAccu) alerte('warn', `Charge trop lourde sur ${nomDe(a)} : il faut ${Math.round(m.besoin)} bar, le limiteur est réglé à ${Math.round(plafondP)} bar. Rien ne bouge.`)
       mobiles.push(m)
     }
 
@@ -279,7 +326,7 @@ export function calculer(p: PlancheHydro, etat: EtatH, piege: Record<number, num
         r.limiteurs[limiteur.id] = exces
         limite = true
         alerte('info', `Le limiteur est ouvert : ${Math.round(exces)} L/min retournent au réservoir à ${Math.round(plafondP)} bar.`)
-      } else alerte('fault', `ATTENTION : aucun limiteur de pression. La pression grimpe à ${Math.round(pmax)} bar : risque d’éclatement.`)
+      } else if (!estAccu) alerte('fault', `ATTENTION : aucun limiteur de pression. La pression grimpe à ${Math.round(pmax)} bar : risque d’éclatement.`)
     } else {
       systeme = actifs.length ? Math.max(...actifs.map((m) => m.besoin + (m.avecEtrangleur ? (m.debit / (20 * Math.max(m.ouverture, 0.01))) ** 2 : 0.5))) : 2
       systeme = Math.min(systeme, plafondP)
@@ -323,7 +370,24 @@ export function calculer(p: PlancheHydro, etat: EtatH, piege: Record<number, num
       poser(lb, 3)
     }
   }
-  if (!marche) alerte('info', 'Pompe arrêtée : aucun débit, rien ne bouge.')
+  for (const a of de('accu')) {
+    const stock = vide(a.id)
+    const n = net(a.a!)
+    const p0 = r.pression[n]!
+    if (!r.accus[a.id]) {
+      // Alimenté par la pompe : il se charge ou se met à la pression du circuit.
+      // Sinon il est en train de pousser un vérin : il se vide.
+      r.accus[a.id] = marche ? { cible: p0, vitesse: 120 } : r.enMouvement ? { cible: 0, vitesse: 30 } : { cible: stock, vitesse: 0 }
+    }
+    const acc = r.accus[a.id]!
+    const enDecharge2 = acc.cible === 0 && acc.vitesse === 70
+    if (!marche && stock > SEUIL_ACCU && !enDecharge2) alerte('warn', `Pompe arrêtée mais l’accumulateur ${a.id} reste chargé : le circuit est TOUJOURS sous pression. Ouvrir le robinet de décharge et vérifier 0 bar.`)
+    r.infos[a.id] = `${Math.round(stock)} bar en réserve`
+  }
+  if (!marche) {
+    for (const c of de('check')) piege[net(c.a!)] = 0
+    if (!r.enMouvement) alerte('info', 'Pompe arrêtée : aucun débit, rien ne bouge.')
+  }
 
   // Tronçons non alimentés : retour au réservoir (2 bar) ou pression emprisonnée.
   for (let n = 0; n < nb; n++) {
@@ -334,11 +398,14 @@ export function calculer(p: PlancheHydro, etat: EtatH, piege: Record<number, num
   const manometres = de('gauge')
   r.pmaxVue = Math.max(0, ...(manometres.length ? manometres.map((g) => r.pression[net(g.net!)]!) : r.pression))
   r.statut = r.alertes.some((a) => a.ton === 'fault') ? 'fault' : limite ? 'relief' : r.enMouvement ? 'move' : marche && !enDecharge ? 'load' : 'idle'
+  // La charge ou la vidange d'un accumulateur fait aussi avancer l'animation.
+  if (Object.entries(r.accus).some(([id, a]) => a.vitesse > 0 && Math.abs(a.cible - vide(id)) > 0.05)) r.enMouvement = true
 
   // Texte « État » des bulles.
   const rond = Math.round
   for (const q of r.pompes) r.infos[q.id] = q.marche ? `En marche : ${rond(q.debit)} L/min${q.pression === 2 && enDecharge ? ' (en décharge)' : ` à ${rond(q.pression)} bar`}` : 'Arrêtée'
-  for (const q of de('relief')) r.infos[q.id] = r.limiteurs[q.id] ? `Ouvert : renvoie ${rond(r.limiteurs[q.id]!)} L/min au réservoir` : `Fermé (tarage ${rond(val(q.setting))} bar)`
+  for (const q of de('relief')) r.infos[q.id] = r.limiteurs[q.id] ? `Ouvert : renvoie ${rond(r.limiteurs[q.id]!)} L/min au réservoir` : `Fermé (tarage ${rond(q.tare ?? val(q.setting))} bar)`
+  for (const q of de('valve')) r.infos[q.id] = vrai(q.run!) ? 'Ouvert' : 'Fermé'
   for (const q of de('dcv')) r.infos[q.id] = q.positions![r.cases[q.id]!]!.name
   for (const q of manometres) r.infos[q.id] = `${rond(r.pression[net(q.net!)]!)} bar`
   for (const q of de('throttle')) r.infos[q.id] = `Ouverture : ${rond(ouvertureDe(q) * 100)} %`
@@ -357,6 +424,12 @@ export function calculer(p: PlancheHydro, etat: EtatH, piege: Record<number, num
 export function avancer(p: PlancheHydro, etat: EtatH, c: Calcul, dt: number): EtatH {
   const suite = { ...etat }
   for (const q of p.parts) {
+    const acc = c.accus[q.id]
+    if (q.type === 'accu' && acc) {
+      const avant = (suite[`acc_${q.id}`] as number) || 0
+      const pas = acc.vitesse * dt
+      suite[`acc_${q.id}`] = avant < acc.cible ? Math.min(acc.cible, avant + pas) : Math.max(acc.cible, avant - pas)
+    }
     const v = c.vitesse[q.id]
     if (q.type === 'cyl' && v) suite[`pos_${q.id}`] = Math.max(0, Math.min(q.stroke!, ((suite[`pos_${q.id}`] as number) || 0) + v * dt))
     const n = c.regime[q.id]

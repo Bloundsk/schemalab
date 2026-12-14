@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { horsPlanche } from './horsPlanche.ts'
 
 /** Ouvre l'appli déjà connectée, sans réseau ni serveur : tout reste sur l'appareil. */
 async function connecter(page: Page) {
@@ -28,6 +29,7 @@ async function ouvrir(page: Page, exemple: RegExp) {
   await connecter(page)
   await page.getByRole('button', { name: exemple }).click()
   if (exemple.source.includes('toile-triangle')) await page.getByRole('button', { name: 'Modifier le dessin' }).click()
+  else await horsPlanche(page, exemple.source.includes('Presse') ? 'Presse hydraulique' : 'Alimentation 24 V')
   await expect(page.locator('.react-flow__node').first()).toBeVisible()
   await page.getByRole('button', { name: 'Animer' }).click()
   await expect(page.getByRole('note')).toContainText('Simulation simplifiée — ne remplace pas un calcul ni la vérification par un professionnel')

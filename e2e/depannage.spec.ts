@@ -173,7 +173,7 @@ test('continuer avec Claude : contexte et règles de sécurité, conclusion coll
 test('hydraulique : tests de pression avec rappel des risques', async ({ page }) => {
   await connecter(page, 'pro')
   await page.getByRole('button', { name: /^Presse hydraulique/ }).click()
-  await expect(page.locator('.react-flow__node').first()).toBeVisible()
+  // Le dépannage s'ouvre aussi depuis le dessin fait à la main.
   await page.getByRole('button', { name: 'Dépanner' }).click()
   await commencer(page, 'Le vérin -MM1 ne sort pas')
   await expect(page.getByLabel('Dépannage').getByText(/accumulateurs/)).toBeVisible()

@@ -25,7 +25,7 @@ async function connecter(page: Page) {
 async function ouvrir3d(page: Page, exemple: RegExp) {
   await connecter(page)
   await page.getByRole('button', { name: exemple }).click()
-  if (exemple.source.includes('toile-triangle')) await page.getByRole('button', { name: 'Modifier le dessin' }).click()
+  await page.getByRole('button', { name: 'Modifier le dessin' }).click()
   await expect(page.locator('.react-flow__node').first()).toBeVisible()
   await page.getByRole('button', { name: '3D', exact: true }).click()
 }

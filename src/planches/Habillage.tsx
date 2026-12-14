@@ -129,6 +129,7 @@ export function Habillage({ vue, projet, projets, moi, etat: synchro, ouvrirOuti
             <div className="sim-conseil">{vue.conseil}</div>
           </div>
         </div>
+        {!peutModifier && <p className="lecture-seule" role="note">Lecture seule : ce projet est partagé avec vous. Vous pouvez l’animer et le simuler, mais pas le modifier.</p>}
       </header>
 
       <main className="sim-corps">

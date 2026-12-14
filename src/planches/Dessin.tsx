@@ -101,6 +101,7 @@ export function Dessin({ planche: p, etat, flux, gestes }: Props) {
         <g>
           {p.dots.map((d) => <circle key={d.join()} cx={d[0]} cy={d[1]} r={3.5} fill="#94a3b8" />)}
           {p.contacts.map((c, i) => {
+            if (c.cache) return null
             const ferme = evaluer(c.closed, etat)
             const fil = lecture.fil(c.a)
             const milieu = (c.y1 + c.y2) / 2

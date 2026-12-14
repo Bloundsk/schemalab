@@ -6,6 +6,8 @@ export function commandeAutomate() {
   const reseau = p.pose('reseau', -160, -140, { repere: '-W1', proprietes: { valeur: '230 V' } })
   const alim = p.pose('alimentation-24v', 20, -80, { repere: '-T1' })
   const fusible = p.pose('fusible', 20, 40, { repere: '-F1' })
+  // Protection du primaire de l'alimentation.
+  const primaire = p.pose('fusible', -60, -90, { repere: '-F2', rotation: 270 })
 
   const entrees = p.pose('automate-entrees', 300, 200, { repere: '-K1' })
   const sorties = p.pose('automate-sorties', 440, 200, { repere: '-K1' })
@@ -21,7 +23,8 @@ export function commandeAutomate() {
   const marcheV = p.pose('voyant', 660, 340, { repere: '-P1', proprietes: { valeur: 'En marche' } })
   const defautV = p.pose('voyant', 740, 340, { repere: '-P2', proprietes: { valeur: 'Défaut' } })
 
-  p.relie(reseau, 'L1', alim, 'L')
+  p.relie(reseau, 'L1', primaire, '1')
+  p.relie(primaire, '2', alim, 'L')
   p.relie(reseau, 'N', alim, 'N')
   p.relie(alim, '+', fusible, '1')
   p.relie(fusible, '2', urgence, '11')

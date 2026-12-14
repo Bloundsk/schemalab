@@ -139,6 +139,8 @@ export interface Pastille { texte: string; ton: 'court' | 'defaut' | 'marche' | 
 
 export function pastille(p: Planche, etat: Etat, l: Lecture): Pastille {
   if (l.courtCircuit.length) return { texte: `Court-circuit : ${l.courtCircuit.join(' / ')}`, ton: 'court' }
+  const propre = p.etats?.find((x) => !x.when || evaluer(x.when, etat))
+  if (propre) return { texte: propre.texte, ton: propre.ton }
   const defaut = p.inputs.find((i) => i.tone === 'fault' && etat[i.id])
   if (defaut) return { texte: `${defaut.label} actif`, ton: 'defaut' }
   const enfonce = p.inputs.find((i) => i.verrouille && etat[i.id])
@@ -156,6 +158,10 @@ export function pastille(p: Planche, etat: Etat, l: Lecture): Pastille {
 export interface Carte { titre: string; valeur: string; teinte: 'vert' | 'vif' | 'ambre' | 'orange' | 'rouge' | 'neutre'; large?: boolean }
 
 export function cartes(p: Planche, etat: Etat, l: Lecture): Carte[] {
+  if (p.voyants) return p.voyants.map((v) => {
+    const vrai = evaluer(v.when, etat)
+    return { titre: v.titre, valeur: vrai ? v.oui : v.non, teinte: vrai ? (v.mauvais ? 'orange' : 'vif') : 'neutre' }
+  })
   const liste: Carte[] = p.motors.map((m) => {
     const s = l.moteurs[m.id]!
     return { titre: `Moteur ${m.label}`, valeur: l.texteMoteur(m), teinte: s === 'fwd' ? 'vif' : s === 'rev' ? 'ambre' : s === 'short' ? 'rouge' : 'neutre' }

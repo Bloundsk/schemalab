@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { horsPlanche } from './horsPlanche.ts'
 
 async function connecter(page: Page) {
   await page.goto('/')
@@ -82,6 +83,7 @@ test('l’aide : recherche, rubriques, glossaire et règles de sécurité', asyn
 test('le bouton « ? » de l’éditeur ouvre l’aide, et « retour » revient au schéma', async ({ page }) => {
   await connecter(page)
   await page.getByRole('button', { name: /^Alimentation 24 V/ }).click()
+  await horsPlanche(page, 'Alimentation 24 V')
   await expect(page.locator('.react-flow__node').first()).toBeVisible()
   await page.getByRole('button', { name: 'Aide', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Aide' })).toBeVisible()

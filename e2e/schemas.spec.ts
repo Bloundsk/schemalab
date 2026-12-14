@@ -71,6 +71,7 @@ test('créer un schéma, poser deux symboles, les relier, tout retrouver après 
 test('changer le repère et tourner un symbole', async ({ page }) => {
   await connecter(page)
   await page.getByRole('button', { name: /Alimentation 24 V/ }).click()
+  await page.getByRole('button', { name: 'Modifier le dessin' }).click()
   await expect(page.locator('.react-flow__node').first()).toBeVisible()
   await page.locator('.react-flow__node', { hasText: '-U1' }).locator('svg').click()
   await page.getByLabel('Repère').fill('-U9')
@@ -82,7 +83,7 @@ for (const exemple of ['Démarrage étoile-triangle', 'Commande 24 V avec automa
   test(`l’exemple « ${exemple} » s’ouvre`, async ({ page }, info) => {
     await connecter(page)
     await page.getByRole('button', { name: new RegExp(exemple) }).click()
-    if (exemple === 'Démarrage étoile-triangle') await page.getByRole('button', { name: 'Modifier le dessin' }).click()
+    await page.getByRole('button', { name: 'Modifier le dessin' }).click()
     await expect(page.locator('.react-flow__node').first()).toBeVisible()
     expect(await page.locator('.react-flow__edge').count()).toBeGreaterThan(5)
     await page.waitForTimeout(500)
@@ -93,6 +94,7 @@ for (const exemple of ['Démarrage étoile-triangle', 'Commande 24 V avec automa
 test('exporter puis importer un projet', async ({ page }) => {
   await connecter(page)
   await page.getByRole('button', { name: /^Presse hydraulique/ }).click()
+  await page.getByRole('button', { name: 'Modifier le dessin' }).click()
   await expect(page.locator('.react-flow__node').first()).toBeVisible()
   await page.getByRole('button', { name: 'Retour aux projets' }).click()
   await page.getByRole('button', { name: /Actions pour Presse hydraulique/ }).click()
@@ -100,6 +102,7 @@ test('exporter puis importer un projet', async ({ page }) => {
   await page.getByRole('button', { name: 'Exporter' }).click()
   const fichier = await (await telechargement).path()
   await page.getByLabel('Importer un fichier').setInputFiles(fichier)
+  await page.getByRole('button', { name: 'Modifier le dessin' }).click()
   await expect(page.locator('.react-flow__node').first()).toBeVisible()
   await page.getByRole('button', { name: 'Retour aux projets' }).click()
   await expect(page.locator('.projet', { hasText: 'Presse hydraulique' })).toHaveCount(2)

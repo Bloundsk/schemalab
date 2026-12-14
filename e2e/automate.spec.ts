@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { horsPlanche } from './horsPlanche.ts'
 
 /** Ouvre l'appli déjà connectée, sans réseau ni serveur : tout reste sur l'appareil. */
 async function connecter(page: Page) {
@@ -96,6 +97,7 @@ test('Grafcet : le cycle du vérin passe d’étape en étape', async ({ page })
 test('schéma électrique relié à l’automate : Marche allume le contacteur, l’arrêt d’urgence le coupe', async ({ page }) => {
   await connecter(page)
   await page.getByRole('button', { name: /^Commande 24 V avec automate/ }).click()
+  await horsPlanche(page, 'Commande 24 V avec automate')
   await page.getByRole('button', { name: 'Animer' }).click()
   // Le dessin se recadre quand les panneaux apparaissent : on vise l'élément au moment du geste, jamais d'après une position mesurée avant.
   const cible = (repere: string) => page.locator('.react-flow__node', { hasText: repere }).locator('.composant').first()

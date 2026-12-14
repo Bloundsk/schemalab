@@ -21,7 +21,7 @@ export type Forme = { style?: Style; when?: string; whenStyle?: Style; layer?: '
   | { type: 'text'; x: number; y: number; text: string }
 )
 
-export interface Contact { x: number; y1: number; y2: number; a: string; b: string; closed: string; nc?: boolean; push?: string; name?: string; desc?: string }
+export interface Contact { x: number; y1: number; y2: number; a: string; b: string; closed: string; /** Liaison logique, non dessinée. */ cache?: boolean; nc?: boolean; push?: string; name?: string; desc?: string }
 
 export interface Charge {
   id: string
@@ -77,6 +77,10 @@ export interface Planche {
   motors: Moteur[]
   /** Temporisations : « id » devient vrai quand « de » est resté alimenté pendant « ms ». */
   tempos?: { id: string; de: string; ms: number; log: string }[]
+  /** Texte de la pastille : la première ligne dont la condition est vraie (sans condition : toujours). */
+  etats?: { when?: string; texte: string; ton: 'defaut' | 'marche' | 'coupe' | 'attente' }[]
+  /** Cartes « État des composants » propres à ce schéma. */
+  voyants?: { titre: string; when: string; oui: string; non: string; mauvais?: boolean }[]
   inputs: Entree[]
   shapes: Forme[]
   tips: { x: number; y: number; w: number; h: number; title: string; text: string; ref?: string }[]

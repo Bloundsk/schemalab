@@ -1,7 +1,7 @@
 // Planches hydrauliques : appareils placés au pixel, tuyauteries, curseurs. Format repris du simulateur d'origine.
 import type { Entree, Point } from '../types.ts'
 
-export type TypePiece = 'tank' | 'pump' | 'relief' | 'throttle' | 'filter' | 'gauge' | 'hmotor' | 'cyl' | 'dcv'
+export type TypePiece = 'tank' | 'pump' | 'relief' | 'throttle' | 'filter' | 'gauge' | 'hmotor' | 'cyl' | 'dcv' | 'check' | 'accu' | 'valve'
 
 export interface Case { name: string; when?: string; label?: string; default?: boolean; links: [Orifice, Orifice | null][] }
 export type Orifice = 'P' | 'T' | 'A' | 'B'
@@ -26,6 +26,8 @@ export interface Piece {
   flow?: string
   run?: string
   setting?: string
+  /** Tarage fixe d'un limiteur, sans curseur. */
+  tare?: number
   opening?: string
   max?: number
   bore?: number

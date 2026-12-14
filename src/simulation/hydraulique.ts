@@ -49,6 +49,13 @@ function graphe(arcs: Arc[], inverse = false) {
   return m
 }
 
+/** Plusieurs soupapes sur la même pression : seule celle qui est tarée le plus bas s'ouvre. */
+function lesPlusBas<T extends { proprietes: Record<string, unknown> }>(liste: T[]): T[] {
+  const tarage = (c: T) => parseFloat(String(c.proprietes.valeur ?? '')) || Infinity
+  const bas = Math.min(...liste.map(tarage))
+  return liste.filter((c) => tarage(c) === bas)
+}
+
 export function simulerHydro(doc: SchemaDoc, entree: EntreeHydro): SortieHydro {
   const { commandes } = entree
   const pompes = doc.composants.filter((c) => c.type === 'pompe' && commandes[c.id] !== 'arret')
@@ -138,7 +145,7 @@ export function simulerHydro(doc: SchemaDoc, entree: EntreeHydro): SortieHydro {
     const peutCirculer = atteint(graphe(nouveauxArcs, true), sinks)
     const sansPassage = pompes.length > 0 && !pompes.some((c) => peutCirculer.has(noeud(c, 'P')))
     const suivantLimiteurs = new Set(
-      sansPassage ? doc.composants.filter((c) => c.type === 'limiteur-pression' && pression.has(noeud(c, 'P'))).map((c) => c.id) : [],
+      sansPassage ? lesPlusBas(doc.composants.filter((c) => c.type === 'limiteur-pression' && pression.has(noeud(c, 'P')))).map((c) => c.id) : [],
     )
     const pareil =
       JSON.stringify(suivantMouv) === JSON.stringify(mouvements) &&
@@ -163,7 +170,7 @@ export function simulerHydro(doc: SchemaDoc, entree: EntreeHydro): SortieHydro {
   }
 
   const composants: Record<string, EtatComposant> = {}
-  const reliefReglage = doc.composants.find((c) => c.type === 'limiteur-pression')?.proprietes.valeur
+  const reliefReglage = (doc.composants.find((c) => limiteurs.has(c.id)) ?? doc.composants.find((c) => c.type === 'limiteur-pression'))?.proprietes.valeur
   for (const c of doc.composants) {
     const e: EtatComposant = (composants[c.id] = {})
     const cmd = commandes[c.id]

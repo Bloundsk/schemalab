@@ -24,7 +24,11 @@ export function cartes(p: PlancheHydro, etat: EtatH, c: Calcul) {
   liste.push({ titre: 'Pression max. du circuit', valeur: `${r(c.pmaxVue)} bar`, teinte: c.pmaxVue > 0.8 * p.pmax ? 'orange' : 'ciel' })
   for (const q of de('relief')) {
     const ouvert = c.limiteurs[q.id]
-    liste.push({ titre: `${q.id} — limiteur`, valeur: ouvert ? `OUVERT · ${r(ouvert)} L/min` : `Fermé · ${r(+(etat[q.setting ?? ''] ?? 0))} bar`, teinte: ouvert ? 'ambre' : '' })
+    liste.push({ titre: `${q.id} — limiteur`, valeur: ouvert ? `OUVERT · ${r(ouvert)} L/min` : `Fermé · ${r(q.tare ?? +(etat[q.setting ?? ''] ?? 0))} bar`, teinte: ouvert ? 'ambre' : '' })
+  }
+  for (const q of de('accu')) {
+    const stock = r((etat[`acc_${q.id}`] as number) || 0)
+    liste.push({ titre: `${q.id} — accumulateur`, valeur: stock > 5 ? `${stock} bar en réserve` : 'Vide', teinte: stock > 5 ? 'orange' : '' })
   }
   for (const q of de('dcv')) liste.push({ titre: `${q.id} — distributeur`, valeur: q.positions![c.cases[q.id] ?? positionRepos(q)]!.name, teinte: '', large: true })
   for (const q of de('cyl')) {
