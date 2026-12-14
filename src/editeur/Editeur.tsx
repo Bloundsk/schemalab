@@ -38,7 +38,6 @@ const Programme = lazy(() => import('../automate/Programme.tsx').then((m) => ({ 
 const NouveauProgramme = lazy(() => import('../automate/Programme.tsx').then((m) => ({ default: m.NouveauProgramme })))
 const Vue3D = lazy(() => import('../vue3d/Vue3D.tsx'))
 const EcranPlanche = lazy(() => import('../planches/EcranPlanche.tsx').then((m) => ({ default: m.EcranPlanche })))
-const EcranDoc = lazy(() => import('../planches/auto/EcranDoc.tsx').then((m) => ({ default: m.EcranDoc })))
 const EcranHydro = lazy(() => import('../planches/hydro/EcranHydro.tsx').then((m) => ({ default: m.EcranHydro })))
 const Verification = lazy(() => import('./Verification.tsx').then((m) => ({ default: m.Verification })))
 const Depannage = lazy(() => import('./Depannage.tsx').then((m) => ({ default: m.Depannage })))
@@ -274,9 +273,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
     }
     return (
       <Suspense fallback={<p role="status">Chargement…</p>}>
-        {planche.sorte === 'auto'
-          ? <EcranDoc doc={doc} projet={projet} projets={projets} moi={moi} etat={etat} ouvrirOutil={ouvrirOutil} />
-          : planche.sorte === 'hydraulique'
+        {planche.sorte === 'hydraulique'
           ? <EcranHydro key={planche.planche.id} planche={planche.planche} projet={projet} projets={projets} moi={moi} etat={etat} ouvrirOutil={ouvrirOutil} />
           : <EcranPlanche key={planche.planche.id} planche={planche.planche} projet={projet} projets={projets} moi={moi} etat={etat} ouvrirOutil={ouvrirOutil} />}
       </Suspense>

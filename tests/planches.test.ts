@@ -1,3 +1,4 @@
+import { planche as etoile } from '../src/planches/etoileTriangle.ts'
 import { describe, expect, it } from 'vitest'
 import { demarrageDirect } from '../src/exemples/demarrageDirect.ts'
 import { inverseur as exempleInverseur } from '../src/exemples/inverseur.ts'
@@ -21,14 +22,14 @@ function pupitre(p: Planche) {
 }
 
 /** La planche faite à la main d'un schéma, s'il en a une. */
-const faite = (d: Parameters<typeof plancheDe>[0]) => { const r = plancheDe(d); return r && r.sorte !== 'auto' ? r.planche : null }
+const faite = (d: Parameters<typeof plancheDe>[0]) => { const r = plancheDe(d); return r ? r.planche : null }
 
 describe('dessins faits à la main', () => {
   it('ne s’affichent que pour le schéma exact : modifié, l’écran normal reprend', () => {
     const doc = exempleInverseur().doc
     expect(faite(doc)).toBe(inverseur)
     expect(faite(demarrageDirect().doc)).toBe(direct)
-    expect(plancheDe(etoileTriangle().doc)?.sorte).toBe('auto')
+    expect(faite(etoileTriangle().doc)).toBe(etoile)
     const appareil = doc.composants[3]!
     expect(faite(deplacer(doc, new Map([[appareil.id, { x: 900, y: 900 }]])))).toBe(inverseur)
     expect(plancheDe(supprimer(doc, appareil.id))).toBeNull()
@@ -87,5 +88,19 @@ describe('dessins faits à la main', () => {
     t.appui('S1')
     expect(t.moteur()).toBe('stop')
     expect(t.journal).toContain('KM1 déclenché.')
+  })
+})
+
+describe('étoile-triangle', () => {
+  it('démarre en étoile, passe en triangle après la temporisation, et l’urgence coupe tout', () => {
+    const t = pupitre(etoile)
+    const lu = () => lire(etoile, t.etat())
+    t.appui('S3')
+    expect([t.etat().K1, t.etat().K2, t.etat().K3, lu().texteMoteur(etoile.motors[0]!)]).toEqual([true, true, false, 'EN MARCHE — ÉTOILE'])
+    const apres = stabiliser(etoile, { ...t.etat(), K4T: true })
+    expect([apres.K1, apres.K2, apres.K3, lire(etoile, apres).texteMoteur(etoile.motors[0]!)]).toEqual([true, false, true, 'EN MARCHE — TRIANGLE'])
+    expect(lire(etoile, apres).courtCircuit).toEqual([])
+    t.regler('S1', true)
+    expect([t.etat().K1, t.etat().K2, t.etat().K3, stabiliser(etoile, { ...apres, S1: true }).K4T, lu().moteurs.M1]).toEqual([false, false, false, false, 'stop'])
   })
 })

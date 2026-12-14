@@ -34,7 +34,7 @@ export interface Charge {
   desc?: string
 }
 
-export interface Moteur { id: string; cx: number; cy: number; r: number; u: string; v: string; w: string; label: string; labels: { fwd: string; rev: string; stop: string; short: string }; name?: string; desc?: string }
+export interface Moteur { id: string; cx: number; cy: number; r: number; u: string; v: string; w: string; /** Moteur à 6 bornes : il ne tourne que couplé en étoile ou en triangle. */ u2?: string; v2?: string; w2?: string; label: string; labels: { fwd: string; rev: string; stop: string; short: string }; name?: string; desc?: string }
 
 export type Ton = 'stop' | 'start' | 'start2' | 'fault' | 'main' | 'lock'
 
@@ -75,6 +75,8 @@ export interface Planche {
   contacts: Contact[]
   loads: Charge[]
   motors: Moteur[]
+  /** Temporisations : « id » devient vrai quand « de » est resté alimenté pendant « ms ». */
+  tempos?: { id: string; de: string; ms: number; log: string }[]
   inputs: Entree[]
   shapes: Forme[]
   tips: { x: number; y: number; w: number; h: number; title: string; text: string; ref?: string }[]

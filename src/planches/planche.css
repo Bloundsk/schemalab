@@ -144,8 +144,3 @@
 .sim .sim-alerte.fault { background: rgba(67, 20, 7, .3); border-color: rgba(124, 45, 18, .6); color: #fdba74; }
 @media (pointer: coarse) { .sim .sim-curseur { min-height: 2.5rem; } .sim .sim-curseur input { width: 8rem; height: 2rem; } }
 @media (prefers-reduced-motion: reduce) { .flux-hydro { animation: none; } }
-
-/* Dessin automatique. */
-.sim .flux-commande.inverse, .sim .flux-puissance.inverse { animation-direction: reverse; }
-.sim svg .composant { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.sim svg .composant text { stroke: none; }

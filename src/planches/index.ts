@@ -6,6 +6,7 @@ import { moteurHydraulique, verinHydraulique } from '../exemples/hydrauliques.ts
 import { inverseur } from '../exemples/inverseur.ts'
 import type { SchemaDoc } from '../model/schemaDoc.ts'
 import { direct, inverseur as plancheInverseur } from './donnees.ts'
+import { planche as etoile } from './etoileTriangle.ts'
 import { moteurHydro, verin } from './hydro/donnees.ts'
 import type { PlancheHydro } from './hydro/types.ts'
 import type { Planche } from './types.ts'
@@ -18,7 +19,7 @@ export function signature(doc: SchemaDoc): string {
   return `${doc.domaine}|${appareils.join()}|${fils.join()}`
 }
 
-export type Dessinee = { sorte: 'electrique'; planche: Planche } | { sorte: 'hydraulique'; planche: PlancheHydro } | { sorte: 'auto' }
+export type Dessinee = { sorte: 'electrique'; planche: Planche } | { sorte: 'hydraulique'; planche: PlancheHydro }
 
 let connues: Map<string, Dessinee> | undefined
 
@@ -28,8 +29,7 @@ export function plancheDe(doc: SchemaDoc): Dessinee | null {
     [signature(demarrageDirect().doc), { sorte: 'electrique', planche: direct }],
     [signature(verinHydraulique().doc), { sorte: 'hydraulique', planche: verin }],
     [signature(moteurHydraulique().doc), { sorte: 'hydraulique', planche: moteurHydro }],
-    // Premier essai du dessin automatique, avant de l'étendre à tous les schémas.
-    [signature(etoileTriangle().doc), { sorte: 'auto' }],
+    [signature(etoileTriangle().doc), { sorte: 'electrique', planche: etoile }],
   ])
   return connues.get(signature(doc)) ?? null
 }

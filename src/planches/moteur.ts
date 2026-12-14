@@ -66,12 +66,23 @@ function reseaux(p: Planche, etat: Etat) {
 
 type Reseaux = ReturnType<typeof reseaux>
 
-function sensMoteur(r: Reseaux, bornes: string[]): SensMoteur {
+export type Couplage = 'étoile' | 'triangle' | null
+
+function couplage(r: Reseaux, m: Planche['motors'][number]): Couplage {
+  if (!m.u2 || !m.v2 || !m.w2) return null
+  const fins = [m.u2, m.v2, m.w2]
+  if (fins.every((n) => r.de(n).length === 1 && r.de(n)[0]!.phase)) return 'triangle'
+  return new Set(fins.map(r.racine)).size === 1 && !r.de(fins[0]!).length ? 'étoile' : null
+}
+
+function sensMoteur(r: Reseaux, m: Planche['motors'][number]): SensMoteur {
+  const bornes = [m.u, m.v, m.w]
   const s = bornes.map((n) => r.de(n))
   if (s.some((a) => a.length >= 2)) return 'short'
   if (s.some((a) => a.length !== 1)) return 'stop'
   const phases = s.map((a) => a[0]!.phase)
   if (phases.some((x) => !x) || new Set(phases).size !== 3) return 'stop'
+  if (m.u2 && !couplage(r, m)) return 'stop'
   let inversions = 0
   for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (phases[i]! > phases[j]!) inversions++
   return inversions % 2 === 0 ? 'fwd' : 'rev'
@@ -87,7 +98,9 @@ export function stabiliser(p: Planche, entrees: Etat): Etat {
       return a.some((x) => b.some((y) => x.id !== y.id)) !== !!etat[l.id]
     })
     if (charge) { etat[charge.id] = !etat[charge.id]; continue }
-    const moteur = p.motors.find((m) => ['fwd', 'rev'].includes(sensMoteur(r, [m.u, m.v, m.w])) !== !!etat[m.id])
+    const tempo = p.tempos?.find((t) => etat[t.id] && !etat[t.de])
+    if (tempo) { etat[tempo.id] = false; continue }
+    const moteur = p.motors.find((m) => ['fwd', 'rev'].includes(sensMoteur(r, m)) !== !!etat[m.id])
     if (!moteur) break
     etat[moteur.id] = !etat[moteur.id]
   }
@@ -101,8 +114,10 @@ export function lire(p: Planche, etat: Etat) {
   const parcourus = new Set<string>()
   for (const l of p.loads) if (etat[l.id]) { parcourus.add(r.racine(l.a)); parcourus.add(r.racine(l.b)) }
   const moteurs: Record<string, SensMoteur> = {}
+  const couplages: Record<string, Couplage> = {}
   for (const m of p.motors) {
-    moteurs[m.id] = sensMoteur(r, [m.u, m.v, m.w])
+    moteurs[m.id] = sensMoteur(r, m)
+    couplages[m.id] = moteurs[m.id] === 'stop' ? null : couplage(r, m)
     if (moteurs[m.id] !== 'stop') for (const n of [m.u, m.v, m.w]) parcourus.add(r.racine(n))
   }
   const courtCircuit = [...new Set([...r.sources.values()].filter((a) => a.length > 1).flat().map((s) => s.id))]
@@ -114,7 +129,8 @@ export function lire(p: Planche, etat: Etat) {
     if (s.length > 1) return { couleur: COURT_CIRCUIT, sousTension: true, anime: passe, puissance: !!s[0]!.phase }
     return { couleur: (passe && s[0]!.carryColor) || s[0]!.color, sousTension: true, anime: passe, puissance: !!s[0]!.phase }
   }
-  return { fil, moteurs, courtCircuit, phases: (net: string) => r.de(net)[0]?.id ?? '?' }
+  const texteMoteur = (m: Planche['motors'][number]) => `${m.labels[moteurs[m.id]!]}${couplages[m.id] && moteurs[m.id] !== 'short' ? ` — ${couplages[m.id]!.toUpperCase()}` : ''}`
+  return { fil, moteurs, texteMoteur, courtCircuit, phases: (net: string) => r.de(net)[0]?.id ?? '?' }
 }
 
 export type Lecture = ReturnType<typeof lire>
@@ -130,7 +146,7 @@ export function pastille(p: Planche, etat: Etat, l: Lecture): Pastille {
   const m = p.motors.find((x) => l.moteurs[x.id] === 'fwd' || l.moteurs[x.id] === 'rev')
   if (m) {
     const sens = l.moteurs[m.id] === 'fwd' ? 'fwd' : 'rev'
-    return { texte: `${m.label} — ${m.labels[sens]}`, ton: sens === 'fwd' ? 'marche' : 'inverse' }
+    return { texte: `${m.label} — ${l.texteMoteur(m)}`, ton: sens === 'fwd' ? 'marche' : 'inverse' }
   }
   const coupe = p.inputs.find((i) => i.tone === 'main' && !etat[i.id])
   if (coupe) return { texte: `${coupe.label} ouvert (hors tension)`, ton: 'coupe' }
@@ -142,7 +158,7 @@ export interface Carte { titre: string; valeur: string; teinte: 'vert' | 'vif' |
 export function cartes(p: Planche, etat: Etat, l: Lecture): Carte[] {
   const liste: Carte[] = p.motors.map((m) => {
     const s = l.moteurs[m.id]!
-    return { titre: `Moteur ${m.label}`, valeur: m.labels[s], teinte: s === 'fwd' ? 'vif' : s === 'rev' ? 'ambre' : s === 'short' ? 'rouge' : 'neutre' }
+    return { titre: `Moteur ${m.label}`, valeur: l.texteMoteur(m), teinte: s === 'fwd' ? 'vif' : s === 'rev' ? 'ambre' : s === 'short' ? 'rouge' : 'neutre' }
   })
   const bobines = p.loads.filter((c) => c.draw?.kind === 'coil')
   const voyants = p.loads.filter((c) => c.draw?.kind === 'lamp')

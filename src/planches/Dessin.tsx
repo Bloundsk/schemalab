@@ -33,7 +33,7 @@ export function texteEtat(p: Planche, etat: Etat, l: Lecture, ref?: string): str
   const actif = !!etat[ref]
   if (charge) return charge.draw?.kind === 'coil' ? (actif ? 'Enclenché' : 'Au repos') : charge.draw?.kind === 'lamp' ? (actif ? 'Allumé' : 'Éteint') : actif ? 'Sous tension' : 'Hors tension'
   const moteur = p.motors.find((m) => m.id === ref)
-  if (moteur) return moteur.labels[l.moteurs[ref]!]
+  if (moteur) return l.texteMoteur(moteur)
   const entree = p.inputs.find((i) => i.id === ref)
   if (!entree) return ''
   if (entree.kind === 'hold') return entree.verrouille ? (actif ? 'Enfoncé' : 'Déverrouillé') : actif ? 'Actionné' : 'Au repos'
@@ -163,7 +163,7 @@ export function Dessin({ planche: p, etat, flux, gestes }: Props) {
             return (
               <g key={m.id}>
                 <text x={m.cx} y={m.cy + 5} fill="#ffffff" fontSize={14} fontWeight={700} textAnchor="middle" className="mono">{m.label}</text>
-                <text x={m.cx} y={m.cy + m.r + 20} fill={s === 'fwd' ? '#4ade80' : s === 'rev' ? '#fbbf24' : s === 'short' ? '#f87171' : '#94a3b8'} fontSize={11} fontWeight={600} textAnchor="middle" className="mono">{m.labels[s]}</text>
+                <text x={m.u2 ? m.cx - m.r - 10 : m.cx} y={m.u2 ? m.cy + 5 : m.cy + m.r + 20} textAnchor={m.u2 ? 'end' : 'middle'} fill={s === 'fwd' ? '#4ade80' : s === 'rev' ? '#fbbf24' : s === 'short' ? '#f87171' : '#94a3b8'} fontSize={11} fontWeight={600} className="mono">{lecture.texteMoteur(m)}</text>
               </g>
             )
           })}

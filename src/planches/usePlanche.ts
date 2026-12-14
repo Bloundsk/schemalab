@@ -1,7 +1,7 @@
 // État d'une planche à l'écran : entrées, journal horodaté, boutons maintenus.
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useJournal } from './journal.ts'
-import { actionner, etatInitial, stabiliser, type Etat } from './moteur.ts'
+import { actionner, etatInitial, stabiliser, transitions, type Etat } from './moteur.ts'
 import type { Entree, Planche } from './types.ts'
 
 /** Un appui bref reste visible au moins ce temps-là. */
@@ -20,6 +20,19 @@ export function usePlanche(planche: Planche) {
     setEtat(resultat.etat)
     noter(resultat.lignes)
   }, [planche, noter])
+
+  // Temporisations en cours : elles ne repartent de zéro que si leur bobine retombe.
+  const enCours = (planche.tempos ?? []).filter((t) => etat[t.de] && !etat[t.id]).map((t) => t.id).join()
+  useEffect(() => {
+    const attentes = (planche.tempos ?? []).filter((t) => enCours.split(',').includes(t.id)).map((t) => setTimeout(() => {
+      const avant = courant.current
+      const apres = stabiliser(planche, { ...avant, [t.id]: true })
+      courant.current = apres
+      setEtat(apres)
+      noter([{ texte: t.log, ton: 'info' }, ...transitions(planche, avant, apres)])
+    }, t.ms))
+    return () => attentes.forEach(clearTimeout)
+  }, [enCours, planche, noter])
 
   const appuyer = useCallback((e: Entree) => {
     if (maintenus.current.has(e.id)) return

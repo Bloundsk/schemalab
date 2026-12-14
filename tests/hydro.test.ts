@@ -28,7 +28,7 @@ function banc(p: PlancheHydro) {
   }
 }
 
-const faite = (d: Parameters<typeof plancheDe>[0]) => { const r = plancheDe(d); return r && r.sorte !== 'auto' ? r.planche : null }
+const faite = (d: Parameters<typeof plancheDe>[0]) => { const r = plancheDe(d); return r ? r.planche : null }
 
 describe('circuits hydrauliques', () => {
   it('chaque dessin s’affiche pour son exemple, et plus quand le distributeur change', () => {

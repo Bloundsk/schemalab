@@ -1,19 +1,19 @@
 // Dessins repris de ton simulateur (mêmes coordonnées, mêmes couleurs, mêmes textes).
 import type { Contact, Forme, Planche, Point } from './types.ts'
 
-function T(x: number, y: number, text: string, fill?: string, size?: number, anchor?: 'start' | 'middle' | 'end', weight?: number): Forme {
+export function T(x: number, y: number, text: string, fill?: string, size?: number, anchor?: 'start' | 'middle' | 'end', weight?: number): Forme {
   return { type: 'text', x, y, text, style: { fill: fill || '#cbd5e1', fontSize: size || 12, anchor: anchor || 'start', fontWeight: weight || 600 } }
 }
-function fuse(x: number, y: number, h: number): Forme[] {
+export function fuse(x: number, y: number, h: number): Forme[] {
   return [
     { type: 'rect', x: x - 5, y, width: 10, height: h, style: { fill: '#0f172a', stroke: '#cbd5e1', strokeWidth: 2 } },
     { type: 'line', x1: x, y1: y, x2: x, y2: y + h, style: { stroke: '#cbd5e1', strokeWidth: 1.4 } },
   ]
 }
-function ground(x: number, y: number): Forme[] {
+export function ground(x: number, y: number): Forme[] {
   return [9, 6, 3].map((d, i): Forme => ({ type: 'line', x1: x - d, y1: y + 5 * i, x2: x + d, y2: y + 5 * i, style: { stroke: '#94a3b8', strokeWidth: 2 } }))
 }
-function dashed(x1: number, y1: number, x2: number, y2: number, col?: string): Forme {
+export function dashed(x1: number, y1: number, x2: number, y2: number, col?: string): Forme {
   return { type: 'line', x1, y1, x2, y2, style: { stroke: col || '#64748b', strokeWidth: 1.4, dash: '5 4' } }
 }
 

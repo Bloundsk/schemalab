@@ -75,18 +75,17 @@ test('revenir au dessin garde le schéma intact', async ({ page }) => {
   await expect(page.getByRole('note')).toHaveCount(0)
 })
 
-test('étoile-triangle : l’écran simulateur dessine le schéma et le fait fonctionner', async ({ page }) => {
+test('étoile-triangle : sur sa planche, départ en étoile puis passage en triangle', async ({ page }) => {
   await connecter(page)
   await page.getByRole('button', { name: /^Démarrage étoile-triangle/ }).click()
   await expect(page.getByText('Simulation simplifiée — ne remplace pas un calcul ni la vérification par un professionnel')).toBeVisible()
-  await expect(page.locator('.flux-puissance')).toHaveCount(0)
-  await page.locator('.sim-plan-tete').getByRole('button', { name: '-S3 · Marche' }).click({ delay: 500 })
-  await expect(page.getByText('Le moteur -M1 démarre en étoile.')).toBeVisible()
-  await expect(page.locator('.flux-puissance')).not.toHaveCount(0)
+  await expect(page.getByRole('status', { name: 'État général' })).toContainText('à l’arrêt')
+  await page.locator('.sim-plan-tete').getByRole('button', { name: 'Marche S3' }).click({ delay: 500 })
+  await expect(page.getByText('K2 enclenché : moteur couplé en étoile.')).toBeVisible()
   // La temporisation de 8 s passe le moteur en triangle.
-  await expect(page.getByRole('status', { name: 'État général' })).toContainText('triangle', { timeout: 15_000 })
+  await expect(page.getByRole('status', { name: 'État général' })).toContainText('TRIANGLE', { timeout: 15_000 })
   await page.screenshot({ path: 'test-results/animation-etoile-triangle.png' })
   // Les zones entourées du dessin se touchent aussi : l'arrêt d'urgence coupe tout.
-  await page.locator('.sim g.hotspot[aria-label^="-S1"]').click()
-  await expect(page.locator('.flux-puissance')).toHaveCount(0)
+  await page.locator('.sim g.hotspot[aria-label^="Arrêt d’urgence"]').click()
+  await expect(page.getByRole('status', { name: 'État général' })).toContainText('enfoncé')
 })
