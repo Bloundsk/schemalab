@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-async function ouvrir(page: Page) {
+async function ouvrir(page: Page, exemple: RegExp) {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible()
   await page.evaluate(() => new Promise<void>((fin) => {
@@ -13,35 +13,56 @@ async function ouvrir(page: Page) {
     }
   }))
   await page.reload()
-  await page.getByRole('button', { name: /^Inversion de sens/ }).click()
-  await expect(page.locator('.react-flow__node').first()).toBeVisible()
-  await page.getByRole('button', { name: 'Animer' }).click()
+  await page.getByRole('button', { name: exemple }).click()
+  await expect(page.getByRole('group', { name: 'Schéma interactif' })).toBeVisible()
 }
 
-test('inverseur : pupitre, sens de rotation, verrouillage, arrêt d’urgence et défaut', async ({ page }) => {
-  await ouvrir(page)
-  const pupitre = page.getByRole('group', { name: 'Pupitre de commande' })
+const debordement = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+
+test('inverseur : sens de rotation, verrouillage, arrêt d’urgence et défaut', async ({ page }) => {
+  await ouvrir(page, /^Inverseur de sens/)
   const etat = page.getByRole('status', { name: 'État général' })
-  const appui = (nom: string) => pupitre.getByRole('button', { name: nom }).click({ delay: 500 })
-  await expect(etat).toHaveText('À l’arrêt')
-  await appui('-S3 · Marche avant')
-  await expect(etat).toContainText('sens horaire')
-  await appui('-S4 · Marche arrière')
-  await expect(etat).toContainText('sens horaire')
-  await appui('-S2 · Arrêt')
-  await appui('-S4 · Marche arrière')
-  await expect(etat).toContainText('sens inverse')
-  const urgence = pupitre.getByRole('button', { name: '-S1 · Urgence' })
+  const plan = page.locator('.sim-plan-tete')
+  const appui = (nom: string) => plan.getByRole('button', { name: nom }).click({ delay: 400 })
+  await expect(etat).toHaveText('Sous tension — moteur à l’arrêt')
+  await appui('Marche S3 (KM1)')
+  await expect(etat).toHaveText('M3~ — SENS HORAIRE (KM1)')
+  await appui('Marche S4 (KM2)')
+  await expect(etat).toHaveText('M3~ — SENS HORAIRE (KM1)')
+  await expect(page.getByRole('region', { name: 'Journal d’événements' })).toContainText('S4 sans effet')
+  await appui('Arrêt S2')
+  await appui('Marche S4 (KM2)')
+  await expect(etat).toHaveText('M3~ — SENS ANTI-HORAIRE (KM2)')
+  // Le verrouillage est affiché, mais ce n'est pas un bouton.
+  await expect(page.getByText('Verrouillage KM1/KM2 actif')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Verrouillage/ })).toHaveCount(0)
+  // S1 reste enfoncé jusqu'au clic suivant.
+  const urgence = plan.getByRole('button', { name: 'Arrêt S1' })
   await urgence.click()
-  await expect(urgence).toHaveAttribute('aria-pressed', 'true')
-  await expect(etat).toHaveText('Arrêt d’urgence enfoncé')
+  await expect(etat).toHaveText('Arrêt S1 enfoncé')
+  await appui('Marche S3 (KM1)')
+  await expect(etat).toHaveText('Arrêt S1 enfoncé')
   await urgence.click()
-  await expect(etat).toHaveText('À l’arrêt')
-  await pupitre.getByRole('button', { name: '-F1 · Défaut' }).click()
-  await expect(etat).toHaveText('Défaut thermique -F1')
-  const cartes = page.getByRole('region', { name: 'État des composants' })
-  await expect(cartes.getByRole('button', { name: '-H1 Allumé' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Journal d’événements' })).toContainText('-F1')
-  // La page ne déborde pas en largeur.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+  await expect(etat).toHaveText('Sous tension — moteur à l’arrêt')
+  // Une zone du schéma agit comme le bouton.
+  await page.getByRole('group', { name: 'Schéma interactif' }).getByRole('button', { name: 'Défaut F1' }).first().click()
+  await expect(etat).toHaveText('Défaut F1 actif')
+  await expect(page.locator('[data-charge="H1"]')).toHaveAttribute('data-actif', 'true')
+  await page.getByRole('button', { name: 'Réinitialiser' }).click()
+  await expect(etat).toHaveText('Sous tension — moteur à l’arrêt')
+  await expect(page.getByText('Simulation simplifiée')).toBeVisible()
+  expect(await debordement(page)).toBeLessThanOrEqual(1)
+})
+
+test('démarrage direct, puis passage aux outils et retour', async ({ page }) => {
+  await ouvrir(page, /^Démarrage direct/)
+  const etat = page.getByRole('status', { name: 'État général' })
+  await page.locator('.sim-plan-tete').getByRole('button', { name: 'Marche S2' }).click({ delay: 400 })
+  await expect(etat).toHaveText('M3~ — EN MARCHE (sens horaire)')
+  await page.getByRole('button', { name: 'Vérifier' }).click()
+  await expect(page.getByRole('heading', { name: 'Vérification' })).toBeVisible()
+  await page.getByRole('button', { name: 'Animer' }).click()
+  await expect(etat).toHaveText('Sous tension — moteur à l’arrêt')
+  await page.getByLabel('Schéma :').selectOption({ label: 'Inverseur de sens KM1/KM2 (T1, F1, H1/H2)' })
+  await expect(page.getByText('TRANSFO T1')).toBeVisible()
 })

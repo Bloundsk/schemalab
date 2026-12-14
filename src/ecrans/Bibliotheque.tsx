@@ -2,9 +2,10 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { exemples } from '../exemples/index.ts'
 import { base, type Moi, type Projet } from '../lib/db.ts'
 import { annuaire, retirerPartage, type Membre } from '../lib/partage.ts'
-import { creerProjet, exporterProjet, importerProjet, modifierProjet } from '../lib/projets.ts'
+import { creerProjet, importerProjet, modifierProjet } from '../lib/projets.ts'
 import { ouvrirEcran, ouvrirImport, ouvrirProjet } from '../lib/route.ts'
 import { fermerSession } from '../lib/session.ts'
+import { telechargerProjet } from '../lib/telecharger.ts'
 import type { EtatSynchro } from '../lib/useSynchro.ts'
 import { LANGAGES, MODELES, NOMS_LANGAGES, NOMS_MODELES, programmeVide, type Langage, type Modele } from '../model/programme.ts'
 import { NOMS_DOMAINES, schemaVide, type Domaine } from '../model/schemaDoc.ts'
@@ -226,15 +227,6 @@ function Ligne({ projet, moi, membres, conflit }: { projet: Projet; moi: Moi; me
   const peutModifier = proprietaire || projet.droit === 'ecriture'
   const de = membres.find((m) => m.id === projet.proprietaire)?.email ?? 'un autre membre'
 
-  function exporter() {
-    const adresse = URL.createObjectURL(new Blob([exporterProjet(projet)], { type: 'application/json' }))
-    const lien = document.createElement('a')
-    lien.href = adresse
-    lien.download = `${projet.nom.replace(/[\\/:*?"<>|]/g, '-')}.json`
-    lien.click()
-    setTimeout(() => URL.revokeObjectURL(adresse), 1000)
-  }
-
   async function enregistrer(e: FormEvent) {
     e.preventDefault()
     if (!nom.trim()) return
@@ -272,7 +264,7 @@ function Ligne({ projet, moi, membres, conflit }: { projet: Projet; moi: Moi; me
       {menu && (
         <div className="actions">
           {peutModifier && <button className="discret" onClick={() => setEdition(!edition)}>Renommer</button>}
-          <button className="discret" onClick={exporter}>Exporter</button>
+          <button className="discret" onClick={() => telechargerProjet(projet)}>Exporter</button>
           {proprietaire && <button className="discret" onClick={() => setPanneau(panneau === 'partage' ? null : 'partage')}>Partager</button>}
           <button className="discret" onClick={() => setPanneau(panneau === 'historique' ? null : 'historique')}>Historique</button>
           {proprietaire ? (

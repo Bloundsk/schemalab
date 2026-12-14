@@ -347,12 +347,14 @@ describe('règles des programmes d’automate', () => {
 
 describe('les exemples fournis', () => {
   it('ne contiennent aucun problème critique', () => {
-    for (const e of exemples) expect(compter(verifier(e.creer().doc)).critique, e.nom).toBe(0)
+    // Le démarrage direct est repris tel quel d'un plan sans arrêt d'urgence : la vérification doit le dire.
+    for (const e of exemples.filter((x) => !x.nom.startsWith('Démarrage direct'))) expect(compter(verifier(e.creer().doc)).critique, e.nom).toBe(0)
   })
   it('les seuls avis restants sont ceux attendus', () => {
     const avis = Object.fromEntries(exemples.map((e) => [e.nom, verifier(e.creer().doc).map((p) => `${p.gravite}:${p.regle}`)]))
     expect(avis).toEqual({
-      'Inversion de sens KM1 / KM2': ['avertissement:circuit-sans-protection'],
+      'Inverseur de sens KM1/KM2 (T1, F1, H1/H2)': ['avertissement:circuit-sans-protection'],
+      'Démarrage direct 1 sens (Q1, KM1, F1)': ['critique:urgence-absente', 'avertissement:circuit-sans-protection'],
       'Démarrage étoile-triangle': [],
       'Commande 24 V avec automate': ['conseil:bobine-sans-contact'],
       'Presse hydraulique': [],

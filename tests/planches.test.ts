@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest'
+import { demarrageDirect } from '../src/exemples/demarrageDirect.ts'
+import { inverseur as exempleInverseur } from '../src/exemples/inverseur.ts'
+import { etoileTriangle } from '../src/exemples/etoileTriangle.ts'
+import { deplacer, supprimer } from '../src/model/operations.ts'
+import { direct, inverseur } from '../src/planches/donnees.ts'
+import { plancheDe } from '../src/planches/index.ts'
+import { actionner, etatInitial, evaluer, lire, pastille, stabiliser, type Etat } from '../src/planches/moteur.ts'
+import type { Planche } from '../src/planches/types.ts'
+import { changer, creerSim } from '../src/simulation/index.ts'
+
+function pupitre(p: Planche) {
+  let etat: Etat = stabiliser(p, etatInitial(p))
+  const journal: string[] = []
+  const regler = (id: string, v: boolean) => {
+    const r = actionner(p, etat, p.inputs.find((i) => i.id === id)!, v)
+    etat = r.etat
+    journal.push(...r.lignes.map((l) => l.texte))
+  }
+  return { regler, appui: (id: string) => { regler(id, true); regler(id, false) }, etat: () => etat, journal, moteur: () => lire(p, etat).moteurs.M3 }
+}
+
+describe('dessins faits à la main', () => {
+  it('ne s’affichent que pour le schéma exact : modifié, l’écran normal reprend', () => {
+    const doc = exempleInverseur().doc
+    expect(plancheDe(doc)).toBe(inverseur)
+    expect(plancheDe(demarrageDirect().doc)).toBe(direct)
+    expect(plancheDe(etoileTriangle().doc)).toBeNull()
+    const appareil = doc.composants[3]!
+    expect(plancheDe(deplacer(doc, new Map([[appareil.id, { x: 900, y: 900 }]])))).toBe(inverseur)
+    expect(plancheDe(supprimer(doc, appareil.id))).toBeNull()
+  })
+
+  it('conditions', () => {
+    expect(evaluer('!KM2 || !LOCK', { KM2: true, LOCK: true })).toBe(false)
+    expect(evaluer('KM1 && (S3 || !S4)', { KM1: true })).toBe(true)
+  })
+
+  it('inverseur : deux sens, verrouillage, et le verrouillage ne se désactive pas', () => {
+    const t = pupitre(inverseur)
+    t.regler('LOCK', false)
+    expect(t.etat().LOCK).toBe(true)
+    t.appui('S3')
+    expect(t.moteur()).toBe('fwd')
+    t.appui('S4')
+    expect(t.moteur()).toBe('fwd')
+    expect(lire(inverseur, t.etat()).courtCircuit).toEqual([])
+    t.appui('S2')
+    t.appui('S4')
+    expect(t.moteur()).toBe('rev')
+  })
+
+  it('inverseur : S1 reste enfoncé, F1 allume H1', () => {
+    const t = pupitre(inverseur)
+    t.appui('S3')
+    t.regler('S1', true)
+    expect(t.moteur()).toBe('stop')
+    expect(pastille(inverseur, t.etat(), lire(inverseur, t.etat())).texte).toBe('Arrêt S1 enfoncé')
+    t.appui('S3')
+    expect(t.moteur()).toBe('stop')
+    t.regler('S1', false)
+    t.regler('F1', true)
+    expect(t.etat().H1).toBe(true)
+  })
+
+  it('le dessin et la simulation de l’appli donnent le même résultat', () => {
+    const doc = exempleInverseur().doc
+    const id = (type: string, repere: string) => doc.composants.find((c) => c.type === type && c.repere === repere)!.id
+    let sim = creerSim(doc)
+    const t = pupitre(inverseur)
+    for (const [type, repere, bouton] of [['bp-no', '-S3', 'S3'], ['bp-no', '-S4', 'S4'], ['bp-nf', '-S2', 'S2'], ['bp-no', '-S4', 'S4']] as const) {
+      sim = changer(changer(sim, doc, id(type, repere), 'appuye'), doc, id(type, repere), 'repos')
+      t.appui(bouton)
+      for (const k of ['KM1', 'KM2']) expect(!!sim.composants[id('bobine-contacteur', `-${k}`)]!.actif).toBe(!!t.etat()[k])
+    }
+    expect(sim.composants[id('moteur', '-M3')]!.sens).toBe('inverse')
+    expect(t.moteur()).toBe('rev')
+  })
+
+  it('démarrage direct : auto-maintien, puis arrêt', () => {
+    const t = pupitre(direct)
+    t.appui('S2')
+    expect(t.moteur()).toBe('fwd')
+    t.appui('S1')
+    expect(t.moteur()).toBe('stop')
+    expect(t.journal).toContain('KM1 déclenché.')
+  })
+})

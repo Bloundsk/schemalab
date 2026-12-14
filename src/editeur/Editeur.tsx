@@ -29,6 +29,7 @@ import { Noeud, type NoeudComposant } from './Noeud.tsx'
 import { Palette } from './Palette.tsx'
 import { interaction, type Sim } from '../simulation/index.ts'
 import { useAnimation } from './useAnimation.ts'
+import { plancheDe } from '../planches/index.ts'
 import { a3d } from '../vue3d/disposition.ts'
 
 // La 3D (three.js) est lourde, et la vérification, le dépannage et l'éditeur de programme servent moins souvent :
@@ -36,6 +37,7 @@ import { a3d } from '../vue3d/disposition.ts'
 const Programme = lazy(() => import('../automate/Programme.tsx').then((m) => ({ default: m.Programme })))
 const NouveauProgramme = lazy(() => import('../automate/Programme.tsx').then((m) => ({ default: m.NouveauProgramme })))
 const Vue3D = lazy(() => import('../vue3d/Vue3D.tsx'))
+const EcranPlanche = lazy(() => import('../planches/EcranPlanche.tsx').then((m) => ({ default: m.EcranPlanche })))
 const Verification = lazy(() => import('./Verification.tsx').then((m) => ({ default: m.Verification })))
 const Depannage = lazy(() => import('./Depannage.tsx').then((m) => ({ default: m.Depannage })))
 import { verifier } from '../verification/regles.ts'
@@ -140,6 +142,10 @@ function Atelier({ projet, projets, etat, moi }: Props) {
   const [visiteOuverte, setVisiteOuverte] = useState(false)
   const [etapeVisite, setEtapeVisite] = useState<string | null>(null)
   const anim = useAnimation(doc, anime)
+  // Schéma qui a un dessin fait à la main : on l'ouvre sur ce dessin, les outils habituels restent à un clic.
+  const planche = useMemo(() => plancheDe(doc), [doc])
+  const [outils, setOutils] = useState(false)
+  const surPlanche = !!planche && !outils
   const [noeuds, setNoeuds] = useState<Noeuds>(() => noeudsDe(doc, null))
   const { screenToFlowPosition, fitView } = useReactFlow()
 
@@ -176,7 +182,7 @@ function Atelier({ projet, projets, etat, moi }: Props) {
     if (projet.doc.composants.length === 0) return
     const attente = setTimeout(() => void fitView({ padding: 0.2, maxZoom: 1.2 }), 100)
     return () => clearTimeout(attente)
-  }, [fitView, projet.doc.composants.length])
+  }, [fitView, projet.doc.composants.length, surPlanche])
 
   // Passer en animation change la taille du dessin : on le recadre en entier.
   useEffect(() => {
@@ -256,6 +262,21 @@ function Atelier({ projet, projets, etat, moi }: Props) {
     setAPoser(null)
   }
 
+  if (planche && surPlanche) {
+    const ouvrirOutil = (outil: 'dessin' | 'verif' | 'depannage' | '3d') => {
+      setOutils(true)
+      changerMode(outil === '3d')
+      setVue3d(outil === '3d')
+      setVerif(outil === 'verif')
+      setDepannage(outil === 'depannage')
+    }
+    return (
+      <Suspense fallback={<p role="status">Chargement…</p>}>
+        <EcranPlanche key={planche.id} planche={planche} projet={projet} projets={projets} moi={moi} etat={etat} ouvrirOutil={ouvrirOutil} />
+      </Suspense>
+    )
+  }
+
   return (
     <div className={`editeur ${animation && !seul ? 'en-animation' : ''}`}>
       <header>
@@ -324,7 +345,12 @@ function Atelier({ projet, projets, etat, moi }: Props) {
           </button>
         )}
         {!seul && !lecture && (
-          <button className={animation ? 'discret' : ''} aria-pressed={animation} onClick={() => changerMode(!animation)}>
+          <button className={animation ? 'discret' : ''} aria-pressed={animation} onClick={() => {
+            if (planche && !animation) {
+              changerMode(false)
+              setOutils(false)
+            } else changerMode(!animation)
+          }}>
             {animation ? 'Dessiner' : 'Animer'}
           </button>
         )}

@@ -95,5 +95,5 @@ export function inverseur() {
   p.note('-S3 lance -KM1 (sens horaire), -S4 lance -KM2 (sens inverse) : -KM2 croise deux phases. Chaque contacteur se maintient par son propre contact.', 390, 980)
   p.note('Verrouillage : le contact NF de l’autre contacteur empêche -KM1 et -KM2 d’être enclenchés ensemble (court-circuit entre phases). Il faut passer par un arrêt pour changer de sens.', 680, 980)
   p.note('-S1 (arrêt d’urgence) reste enfoncé jusqu’à son déverrouillage. -F1 déclenché : les bobines retombent et -H1 s’allume.', 100, 1080)
-  return p.projet('Inversion de sens KM1 / KM2', 'Exemples')
+  return p.projet('Inverseur de sens KM1/KM2 (T1, F1, H1/H2)', 'Exemples')
 }

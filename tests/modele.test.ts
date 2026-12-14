@@ -149,7 +149,7 @@ describe('annuler / rétablir', () => {
 
 describe('exemples intégrés', () => {
   it('sont tous valides et reliés', () => {
-    expect(exemples).toHaveLength(8)
+    expect(exemples).toHaveLength(9)
     for (const creer of [etoileTriangle, commandeAutomate, presse, alimentation]) {
       const { doc } = creer()
       expect(() => lireSchemaDoc(doc)).not.toThrow()
