@@ -356,6 +356,8 @@ describe('les exemples fournis', () => {
       'Inverseur de sens KM1/KM2 (T1, F1, H1/H2)': ['avertissement:circuit-sans-protection'],
       'Démarrage direct 1 sens (Q1, KM1, F1)': ['critique:urgence-absente', 'avertissement:circuit-sans-protection'],
       'Démarrage étoile-triangle': [],
+      'Hydraulique — vérin et distributeur 4/3': [],
+      'Hydraulique — moteur et centre ouvert': [],
       'Commande 24 V avec automate': ['conseil:bobine-sans-contact'],
       'Presse hydraulique': [],
       'Alimentation 24 V': [],

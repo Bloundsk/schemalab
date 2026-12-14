@@ -63,7 +63,7 @@
 .sim-puce { font-size: 11px; padding: .125rem .5rem; border-radius: .25rem; background: #1e293b; color: #cbd5e1; }
 .sim-fond { background: #090e1a; padding: .5rem; }
 @media (min-width: 640px) { .sim-fond { padding: 1rem; } }
-.sim-mention { font-size: 11px; color: #94a3b8; padding: .4rem 1rem; border-top: 1px solid #1e293b; }
+.sim .sim-mention { font-size: 11px; color: #94a3b8; padding: .4rem 1rem; border-top: 1px solid #1e293b; }
 
 /* Dessin */
 .sim-dessin { position: relative; }
@@ -102,7 +102,7 @@
 .sim-etats > div > div:first-child { font-size: 11px; color: #94a3b8; }
 .sim-etats .valeur { font-weight: 700; margin-top: .125rem; overflow-wrap: anywhere; color: #e2e8f0; }
 .sim-etats .valeur.vert { color: #6ee7b7; } .sim-etats .valeur.vif { color: #34d399; } .sim-etats .valeur.ambre { color: #fbbf24; }
-.sim-etats .valeur.orange { color: #fb923c; } .sim-etats .valeur.rouge { color: #f87171; }
+.sim-etats .valeur.ciel { color: #7dd3fc; } .sim-etats .valeur.orange { color: #fb923c; } .sim-etats .valeur.rouge { color: #f87171; }
 .sim-journal-tete { display: flex; justify-content: space-between; align-items: flex-start; }
 .sim .sim-lien { background: none; border: 0; padding: 0; font-size: 11px; color: #94a3b8; text-decoration: underline; }
 .sim .sim-journal { height: 13rem; overflow-y: auto; font-size: 11px; display: flex; flex-direction: column; gap: .375rem; padding-right: .25rem; user-select: text; }
@@ -131,3 +131,16 @@
   .sim-dessin svg { min-width: 40rem; max-height: none; touch-action: pan-x pan-y; }
   .sim-zoom { position: sticky; left: 0; right: auto; bottom: auto; width: max-content; margin: .25rem auto 0; }
 }
+
+/* Hydraulique */
+.flux-hydro { stroke-dasharray: 8 6; animation: defile .7s linear infinite; }
+.flux-hydro.inverse { animation-direction: reverse; }
+.sim .tiroir { transition: transform .3s ease-out; }
+.sim .sim-curseur { display: inline-flex; flex-direction: row; width: auto; margin: 0; align-items: center; gap: .375rem; padding: .25rem .5rem; font-size: .75rem; color: #cbd5e1; background: #1e293b; border: 1px solid #475569; border-radius: .375rem; }
+.sim .sim-curseur input { width: 6rem; min-height: 0; height: 1.1rem; margin: 0; padding: 0; border: 0; background: none; accent-color: #38bdf8; }
+.sim .sim-curseur .mono { color: #7dd3fc; min-width: 4.5rem; text-align: right; }
+.sim .sim-alerte { grid-column: 1 / -1; margin: 0; padding: .625rem; border-radius: .75rem; border: 1px solid #1e293b; background: rgba(2, 6, 23, .7); color: #cbd5e1; font-size: .75rem; line-height: 1.375; }
+.sim .sim-alerte.warn { background: rgba(69, 26, 3, .25); border-color: rgba(120, 53, 15, .5); color: #fcd34d; }
+.sim .sim-alerte.fault { background: rgba(67, 20, 7, .3); border-color: rgba(124, 45, 18, .6); color: #fdba74; }
+@media (pointer: coarse) { .sim .sim-curseur { min-height: 2.5rem; } .sim .sim-curseur input { width: 8rem; height: 2rem; } }
+@media (prefers-reduced-motion: reduce) { .flux-hydro { animation: none; } }

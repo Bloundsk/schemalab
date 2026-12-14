@@ -1,5 +1,6 @@
 // Le dessin animé d'une planche : grille, fils, contacts, bobines, voyants, moteur, zones à toucher, bulles et zoom.
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as PointeurReact } from 'react'
+import type { KeyboardEvent, PointerEvent as PointeurReact } from 'react'
+import { Cadre, type BulleSur } from './Cadre.tsx'
 import { evaluer, lire, type Etat, type Lecture } from './moteur.ts'
 import type { Entree, Forme, Planche, Point, Style } from './types.ts'
 
@@ -25,8 +26,6 @@ export function gestesDe(e: Entree, g: Gestes) {
     onKeyDown: (k: KeyboardEvent) => { if (touche(k)) { k.preventDefault(); if (!k.repeat) g.basculer(e) } },
   }
 }
-
-interface Bulle { titre: string; texte?: string; etat?: string; x: number; y: number }
 
 export function texteEtat(p: Planche, etat: Etat, l: Lecture, ref?: string): string {
   if (!ref) return ''
@@ -72,96 +71,14 @@ function FormeSvg({ forme: f, etat }: { forme: Forme; etat: Etat }) {
 interface Props { planche: Planche; etat: Etat; flux: boolean; gestes: Gestes }
 
 export function Dessin({ planche: p, etat, flux, gestes }: Props) {
-  const [bx, by, bl, bh] = p.viewBox
-  const [vue, setVue] = useState<[number, number, number, number]>(p.viewBox)
-  const [bulle, setBulle] = useState<Bulle | null>(null)
-  const svg = useRef<SVGSVGElement>(null)
-  const doigts = useRef(new Map<number, { x: number; y: number }>())
   const lecture = lire(p, etat)
-  const echelle = bl / vue[2]
 
-  // La vue reste dans le dessin, entre 100 % et 600 %.
-  const borner = useCallback((x: number, y: number, l: number): [number, number, number, number] => {
-    const large = Math.min(bl, Math.max(bl / 6, l))
-    const haut = (large * bh) / bl
-    return [Math.min(bx + bl - large, Math.max(bx, x)), Math.min(by + bh - haut, Math.max(by, y)), large, haut]
-  }, [bx, by, bl, bh])
-
-  const zoomer = useCallback((facteur: number, client?: { x: number; y: number }) => {
-    const m = svg.current?.getScreenCTM()
-    setVue(([x, y, l, h]) => {
-      const centre = client && m ? new DOMPoint(client.x, client.y).matrixTransform(m.inverse()) : { x: x + l / 2, y: y + h / 2 }
-      const nouvelle = Math.min(bl, Math.max(bl / 6, l / facteur))
-      return borner(centre.x - ((centre.x - x) * nouvelle) / l, centre.y - ((centre.y - y) * nouvelle) / l, nouvelle)
-    })
-  }, [bl, borner])
-
-  // La molette zoome sans faire défiler la page (écouteur non passif, impossible avec onWheel).
-  useEffect(() => {
-    const cible = svg.current
-    if (!cible) return
-    const molette = (e: WheelEvent) => {
-      e.preventDefault()
-      zoomer(Math.exp(-(e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) * 0.0018), { x: e.clientX, y: e.clientY })
-    }
-    cible.addEventListener('wheel', molette, { passive: false })
-    return () => cible.removeEventListener('wheel', molette)
-  }, [zoomer])
-
-  function glisser(e: PointeurReact) {
-    const avant = doigts.current.get(e.pointerId)
-    if (!avant) return
-    const autres = [...doigts.current].filter(([id]) => id !== e.pointerId)
-    doigts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    const autre = autres[0]?.[1]
-    if (autre) {
-      const [d0, d1] = [Math.hypot(avant.x - autre.x, avant.y - autre.y), Math.hypot(e.clientX - autre.x, e.clientY - autre.y)]
-      if (d0 > 0) zoomer(d1 / d0, { x: (e.clientX + autre.x) / 2, y: (e.clientY + autre.y) / 2 })
-      return
-    }
-    const k = 1 / (svg.current?.getScreenCTM()?.a ?? 1)
-    setVue(([x, y, l]) => borner(x - (e.clientX - avant.x) * k, y - (e.clientY - avant.y) * k, l))
-  }
-
-  const bulleSur = (titre: string, texte?: string, ref?: string) => ({
-    onPointerMove: (e: PointeurReact) => setBulle({ titre, texte, etat: texteEtat(p, etat, lecture, ref), x: e.clientX, y: e.clientY }),
-    onPointerOut: () => setBulle(null),
-  })
-  const zone = (x: number, y: number, l: number, h: number, titre: string, texte?: string, ref?: string) => (
-    <rect key={`${titre}${x},${y}`} x={x} y={y} width={l} height={h} rx={6} fill="rgba(0,0,0,0)" {...bulleSur(titre, texte, ref)} />
-  )
-
-  return (
-    <div className="sim-dessin">
-      <svg
-        ref={svg}
-        viewBox={vue.join(' ')}
-        className={echelle > 1.01 ? 'agrandi' : ''}
-        role="group"
-        aria-label="Schéma interactif"
-        onPointerDown={(e) => {
-          if ((e.target as Element).closest('.hotspot')) return
-          doigts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-          e.currentTarget.setPointerCapture(e.pointerId)
-        }}
-        onPointerMove={glisser}
-        onPointerUp={(e) => doigts.current.delete(e.pointerId)}
-        onPointerCancel={(e) => doigts.current.delete(e.pointerId)}
-        onDoubleClick={(e) => { if (!(e.target as Element).closest('.hotspot')) setVue(p.viewBox) }}
-      >
-        <defs>
-          <pattern id="grille-technique" width={20} height={20} patternUnits="userSpaceOnUse">
-            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" strokeWidth={0.5} opacity={0.45} />
-          </pattern>
-          <filter id="halo-voyant" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation={5} result="flou" />
-            <feMerge>
-              <feMergeNode in="flou" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        <rect x={bx} y={by} width={bl} height={bh} fill="url(#grille-technique)" />
+  const contenu = (bulleSur: BulleSur) => {
+    const zone = (x: number, y: number, l: number, h: number, titre: string, texte?: string, ref?: string) => (
+      <rect key={`${titre}${x},${y}`} x={x} y={y} width={l} height={h} rx={6} fill="rgba(0,0,0,0)" {...bulleSur(titre, texte, texteEtat(p, etat, lecture, ref))} />
+    )
+    return (
+      <>
         <g>{p.shapes.map((f, i) => f.layer === 'under' && <FormeSvg key={i} forme={f} etat={etat} />)}</g>
         <g>
           {p.wires.map((w, i) => {
@@ -263,25 +180,14 @@ export function Dessin({ planche: p, etat, flux, gestes }: Props) {
           {p.inputs.flatMap((e) =>
             (e.hits ?? []).map(([x, y, l, h]) => (
               <g key={`${e.id}${x},${y}`} className="hotspot" tabIndex={e.fixe ? -1 : 0} role="button" aria-label={e.label} {...gestesDe(e, gestes)}>
-                <rect x={x} y={y} width={l} height={h} rx={6} className="zone-touche" {...bulleSur(e.name ?? e.label, e.desc, e.id)} />
+                <rect x={x} y={y} width={l} height={h} rx={6} className="zone-touche" {...bulleSur(e.name ?? e.label, e.desc, texteEtat(p, etat, lecture, e.id))} />
               </g>
             )),
           )}
         </g>
-      </svg>
-      <div className="sim-zoom" title="Molette : zoom • glisser : déplacer • double-clic : ajuster">
-        <button type="button" aria-label="Dézoomer" onClick={() => zoomer(1 / 1.4)}>−</button>
-        <span className="mono">{Math.round(echelle * 100)} %</span>
-        <button type="button" aria-label="Zoomer" onClick={() => zoomer(1.4)}>+</button>
-        <button type="button" className="ajuster" onClick={() => setVue(p.viewBox)}>Ajuster</button>
-      </div>
-      {bulle && (
-        <div className="sim-bulle" role="tooltip" style={{ left: Math.min(bulle.x + 14, window.innerWidth - 300), top: bulle.y + 16 }}>
-          <strong>{bulle.titre}</strong>
-          {bulle.texte && <div>{bulle.texte}</div>}
-          {bulle.etat && <div className="etat mono">État : {bulle.etat}</div>}
-        </div>
-      )}
-    </div>
-  )
+      </>
+    )
+  }
+
+  return <Cadre viewBox={p.viewBox}>{contenu}</Cadre>
 }

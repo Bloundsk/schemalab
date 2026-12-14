@@ -23,11 +23,11 @@ function pupitre(p: Planche) {
 describe('dessins faits à la main', () => {
   it('ne s’affichent que pour le schéma exact : modifié, l’écran normal reprend', () => {
     const doc = exempleInverseur().doc
-    expect(plancheDe(doc)).toBe(inverseur)
-    expect(plancheDe(demarrageDirect().doc)).toBe(direct)
+    expect(plancheDe(doc)?.planche).toBe(inverseur)
+    expect(plancheDe(demarrageDirect().doc)?.planche).toBe(direct)
     expect(plancheDe(etoileTriangle().doc)).toBeNull()
     const appareil = doc.composants[3]!
-    expect(plancheDe(deplacer(doc, new Map([[appareil.id, { x: 900, y: 900 }]])))).toBe(inverseur)
+    expect(plancheDe(deplacer(doc, new Map([[appareil.id, { x: 900, y: 900 }]])))?.planche).toBe(inverseur)
     expect(plancheDe(supprimer(doc, appareil.id))).toBeNull()
   })
 
