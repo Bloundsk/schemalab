@@ -78,11 +78,7 @@ export function Espace({ moi }: { moi: Moi }) {
   return (
     <>
       <BandeauMiseAJour />
-      <main>
-        <h1>SchémaLab</h1>
-        {projets ? <Bibliotheque moi={moi} projets={projets} etat={etat} /> : <p>Chargement…</p>}
-        <footer className="aide">Version du {__VERSION__}</footer>
-      </main>
+      {projets ? <Bibliotheque moi={moi} projets={projets} etat={etat} /> : <main><p>Chargement…</p></main>}
     </>
   )
 }

@@ -25,6 +25,7 @@ export const RUBRIQUES: Rubrique[] = [
     resume: 'Voir le courant ou l’huile circuler, appuyer sur les boutons.',
     etapes: [
       'Touchez « Animer ». Les éléments entourés en orange se touchent : bouton, sélecteur, distributeur…',
+      'L’inverseur, le démarrage direct et les deux circuits hydrauliques des exemples s’ouvrent directement animés : boutons, curseurs, mesures et journal. « Modifier le dessin » permet de les dessiner.',
       'Maintenez un bouton poussoir pour le garder appuyé. Les temporisations s’écoulent en temps réel.',
       '« Pause » et « Étape suivante » permettent d’avancer pas à pas. « Remettre à zéro » repart du début.',
       '« Visite guidée » parcourt le schéma de la source jusqu’aux récepteurs, avec une voix si votre appareil en a une.',

@@ -17,7 +17,7 @@ export function Mention({ automate }: { automate?: boolean }) {
       {automate ? (
         <small>Un arrêt d’urgence ou une sécurité se câble toujours en dehors du programme : on ne le contourne, ne le force et ne le shunte jamais.</small>
       ) : (
-        <small>Phases : L1 rouge, L2 marron, L3 gris. Rouge : + ou pression · bleu : 0 V ou retour · orange : autre alternatif. Les billes montrent le courant.</small>
+        <small>Phases : L1 rouge, L2 marron, L3 gris. Rouge : + ou pression · bleu : 0 V ou retour · orange : autre alternatif. Les tirets qui défilent montrent le courant.</small>
       )}
     </p>
   )

@@ -1,0 +1,126 @@
+/* Le style du simulateur, appliqué à toute l'appli : ardoise sombre, cartes, boutons teintés.
+   Le thème clair reste au choix : chaque couleur a sa version claire. */
+
+:root {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fond: light-dark(#f1f5f9, #0b1120);
+  --carte-fond: light-dark(#ffffff, #0f172a);
+  --creux: light-dark(#f8fafc, #020617);
+  --texte: light-dark(#0f172a, #f1f5f9);
+  --doux: light-dark(#475569, #94a3b8);
+  --bord: light-dark(#cbd5e1, #1e293b);
+  --bord-fort: light-dark(#94a3b8, #475569);
+  --neutre: light-dark(#ffffff, #1e293b);
+  --ciel: light-dark(#0369a1, #7dd3fc);
+  --vert: light-dark(#047857, #6ee7b7);
+  --rose: light-dark(#be123c, #fda4af);
+  --ambre: light-dark(#b45309, #fcd34d);
+  /* Résolues ici : la zone de dessin garde ainsi les couleurs du thème choisi. */
+  --actif: light-dark(#047857, #4ade80);
+  --phase3: light-dark(#6b7280, #d4d4d8);
+}
+
+body { background: var(--fond); color: var(--texte); font-size: .875rem; }
+h1 { color: var(--texte); font-size: 1.125rem; line-height: 1.75rem; letter-spacing: -.02em; }
+h2 { font-size: .875rem; }
+h3 { font-size: .875rem; }
+h4 { color: var(--doux); }
+.aide { color: var(--doux); opacity: 1; font-size: .75rem; }
+
+/* --- Boutons teintés --- */
+button, .bouton {
+  font-size: .75rem; font-weight: 600; line-height: 1rem; border-radius: .5rem;
+  background: color-mix(in srgb, #0ea5e9 16%, transparent); color: var(--ciel); border: 1px solid color-mix(in srgb, #0ea5e9 45%, transparent);
+}
+button:hover:not(:disabled), .bouton:hover { filter: brightness(1.2); }
+button.discret, .bouton { background: var(--neutre); color: var(--texte); border-color: var(--bord-fort); }
+button.discret.danger, button.danger { background: color-mix(in srgb, #f43f5e 15%, transparent); color: var(--rose); border-color: color-mix(in srgb, #f43f5e 45%, transparent); }
+button.vert { background: color-mix(in srgb, #10b981 20%, transparent); color: var(--vert); border-color: color-mix(in srgb, #10b981 45%, transparent); }
+button.lien, button.titre-probleme { background: transparent; border: 0; color: inherit; font-size: inherit; }
+button.lien { color: var(--ciel); }
+
+/* --- Champs --- */
+input, select, textarea { background: var(--creux); color: var(--texte); border: 1px solid var(--bord-fort); border-radius: .5rem; font-size: .875rem; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
+input[type='checkbox'], input[type='radio'] { accent-color: #38bdf8; }
+
+/* --- Cartes --- */
+.carte, .rubrique, .carte-es, .reseau { background: var(--carte-fond); border: 1px solid var(--bord); border-radius: 1rem; }
+.carte { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, .1); }
+.element, .probleme, .niveau, .depannage .test, .depannage .resultat { border-color: var(--bord); border-radius: .75rem; }
+.depannage .test { border-left-color: #38bdf8; }
+.depannage .resultat { border-left-color: #10b981; }
+
+/* --- En-tête commun --- */
+.app-tete { background: light-dark(#ffffff, rgba(15, 23, 42, .95)); border-bottom: 1px solid var(--bord); }
+.app-bande { max-width: 100rem; margin: 0 auto; padding: .75rem 1rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.app-titre { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.app-titre p { margin: .125rem 0 0; font-size: .75rem; color: var(--doux); }
+.app-logo { flex: none; width: 2.5rem; height: 2.5rem; border-radius: .75rem; display: flex; align-items: center; justify-content: center; font-weight: 700; background: rgba(245, 158, 11, .15); border: 1px solid rgba(245, 158, 11, .4); color: #fbbf24; }
+.app-rang { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.app-barre { background: light-dark(#f8fafc, rgba(2, 6, 23, .7)); border-top: 1px solid var(--bord); border-bottom: 1px solid var(--bord); }
+.app-barre > .app-bande { padding: .5rem 1rem; justify-content: flex-start; gap: .5rem; }
+.app-note { margin-left: auto; font-size: 11px; color: var(--doux); }
+.app-pastille { display: inline-flex; align-items: center; gap: .375rem; padding: .125rem .625rem; border-radius: 999px; font-size: .75rem; font-weight: 600; border: 1px solid color-mix(in srgb, #10b981 50%, transparent); background: color-mix(in srgb, #10b981 18%, transparent); color: var(--vert); }
+.app-pastille::before { content: ''; width: .5rem; height: .5rem; border-radius: 50%; background: #34d399; }
+.app-pastille.conflit { border-color: color-mix(in srgb, #f97316 50%, transparent); background: color-mix(in srgb, #f97316 18%, transparent); color: var(--ambre); }
+.app-pastille.conflit::before { background: #fb923c; }
+
+/* --- Accueil : deux colonnes sur grand écran --- */
+main.app-corps { max-width: 100rem; width: 100%; display: grid; gap: 1rem; align-items: start; }
+.app-colonne { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.exemples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: .5rem; }
+button.discret.gauche { background: light-dark(#f8fafc, rgba(2, 6, 23, .6)); border-color: var(--bord); border-radius: .75rem; padding: .625rem .75rem; }
+button.discret.gauche strong { font-size: .8125rem; color: var(--texte); }
+button.discret.gauche:hover:not(:disabled) { border-color: #38bdf8; }
+.app-pied { grid-column: 1 / -1; font-size: .75rem; color: var(--doux); }
+@media (min-width: 64rem) {
+  main.app-corps { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+}
+
+/* --- Connexion, invitation --- */
+main.acces { max-width: 24rem; min-height: 80vh; justify-content: center; }
+.acces .app-titre { align-items: flex-start; }
+.acces h1 { font-size: 1rem; line-height: 1.35rem; }
+
+/* --- Aide, réglages, guide, import : titre en bandeau --- */
+main > .ligne.entre:first-child, .aide-ecran > .ligne.entre:first-child { border-bottom: 1px solid var(--bord); padding-bottom: .75rem; }
+
+/* --- Éditeur, vérification, dépannage, 3D --- */
+.editeur header { background: light-dark(#ffffff, rgba(15, 23, 42, .95)); border-bottom: 1px solid var(--bord); gap: .5rem; padding: .625rem .75rem; }
+.editeur header .titre strong { font-size: 1rem; letter-spacing: -.02em; }
+.commandes, .pupitre { background: light-dark(#f8fafc, rgba(2, 6, 23, .7)); border-bottom: 1px solid var(--bord); }
+.zone { background: var(--fond); }
+.react-flow { --xy-background-color: var(--fond); }
+.panneau, .bas { background: var(--carte-fond); border-color: var(--bord); }
+.panneau h2, .bas h2, .tableau h2 { font-size: .875rem; }
+.symboles button { background: light-dark(#f8fafc, rgba(2, 6, 23, .6)); border-color: var(--bord); color: var(--texte); }
+.tableau .bloc { border-radius: 1rem; padding: 1rem; }
+.etats button.etat { background: light-dark(#f8fafc, rgba(2, 6, 23, .7)); border-color: var(--bord); border-radius: .75rem; }
+.tableau .journal, .bas .journal { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .375rem; }
+.tableau .journal li, .bas .journal li { flex: none; padding: .375rem .625rem; border-radius: .5rem; border: 1px solid var(--bord); background: light-dark(#f8fafc, rgba(2, 6, 23, .6)); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+.pastille-etat.marche { background: color-mix(in srgb, #10b981 18%, transparent); color: var(--vert); }
+.pastille-etat.defaut { background: color-mix(in srgb, #f97316 18%, transparent); color: var(--ambre); }
+.mention, .alerte-info { background: light-dark(#fef3c7, rgba(69, 26, 3, .35)); color: light-dark(#78350f, #fcd34d); }
+.consigne, .lecture-seule { background: light-dark(#e0f2fe, rgba(8, 47, 73, .6)); color: light-dark(#075985, #bae6fd); }
+.alerte { background: light-dark(#fee2e2, rgba(76, 5, 25, .5)); color: light-dark(#7f1d1d, #fecdd3); }
+
+/* Courant qui circule : traits en tirets qui défilent, comme sur le simulateur. */
+.billes, .rouge .billes, .bleu .billes, .orange .billes { stroke: var(--fond); stroke-width: 3.5; stroke-linecap: butt; stroke-dasharray: 6 8; }
+.composant.actif, .composant .etiquette em { color: var(--actif); }
+.react-flow__edge.phase3 .react-flow__edge-path { stroke: var(--phase3); }
+.composant { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+/* --- Vue 3D --- */
+.etiquette3d { font-size: .75rem; }
+
+/* Barres de défilement discrètes. */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: light-dark(#cbd5e1, #334155); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+:root[data-texte='grand'] button { font-size: .875rem; }
+
+/* Programme d'automate et notes de la vue 3D : mêmes fonds sombres. */
+.programme-vue, .barre-es { background: var(--fond); }
+.note3d, .outils3d .aide { background: var(--carte-fond); color: var(--texte); border: 1px solid var(--bord); border-radius: .5rem; }

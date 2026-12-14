@@ -9,6 +9,7 @@ import { telechargerProjet } from '../lib/telecharger.ts'
 import type { EtatSynchro } from '../lib/useSynchro.ts'
 import { LANGAGES, MODELES, NOMS_LANGAGES, NOMS_MODELES, programmeVide, type Langage, type Modele } from '../model/programme.ts'
 import { NOMS_DOMAINES, schemaVide, type Domaine } from '../model/schemaDoc.ts'
+import { EnTete } from './EnTete.tsx'
 import { Historique } from './Historique.tsx'
 import { Inviter } from './Inviter.tsx'
 import { Membres } from './Membres.tsx'
@@ -50,67 +51,76 @@ export function Bibliotheque({ moi, projets, etat }: { moi: Moi; projets: Projet
 
   return (
     <>
-      <p className="aide" role="status">
-        Synchronisation : <strong className={enConflit.size ? 'conflit' : ''}>{enConflit.size ? 'conflit' : etat}</strong>
-      </p>
-      {enConflit.size > 0 && (
-        <p className="alerte">Un schéma a été modifié sur deux appareils : les deux versions sont gardées. Ouvrez-en une pour choisir.</p>
-      )}
+      <EnTete
+        sous={`SchémaLab — vos schémas et vos exemples. Niveau ${moi.niveau === 'pro' ? 'Pro' : 'Découverte'}.`}
+        statut={
+          <span className={`app-pastille ${enConflit.size ? 'conflit' : ''}`} role="status">
+            Synchronisation : {enConflit.size ? 'conflit' : etat}
+          </span>
+        }
+        barre={
+          <>
+            <button className="vert" onClick={() => setCreation(!creation)}>+ Nouveau schéma</button>
+            <button onClick={ouvrirImport}>Importer une photo ou un PDF</button>
+            <label className="bouton">
+              Importer un fichier de projet
+              <input type="file" accept=".json,application/json" hidden onChange={(e) => void importer(e)} />
+            </label>
+            <span className="app-note">Connecté : {moi.email}</span>
+          </>
+        }
+      >
+        <button className="discret" onClick={() => ouvrirEcran('reglages')}>Réglages</button>
+        <button className="discret" onClick={() => ouvrirEcran('aide')}>Aide</button>
+        <button className="discret" onClick={() => void fermerSession()}>Se déconnecter</button>
+      </EnTete>
 
-      <div className="ligne">
-        <button onClick={() => setCreation(!creation)}>+ Nouveau schéma</button>
-        <button onClick={ouvrirImport}>Importer une photo ou un PDF</button>
-      </div>
-      <div className="ligne">
-        <label className="bouton">
-          Importer un fichier de projet
-          <input type="file" accept=".json,application/json" hidden onChange={(e) => void importer(e)} />
-        </label>
-      </div>
-      {erreur && <p className="erreur" role="alert">{erreur}</p>}
-      {creation && <Nouveau moi={moi} machines={[...new Set(projets.map((p) => p.machine).filter(Boolean))]} />}
+      <main className="app-corps">
+        <div className="app-colonne">
+          {enConflit.size > 0 && (
+            <p className="alerte">Un schéma a été modifié sur deux appareils : les deux versions sont gardées. Ouvrez-en une pour choisir.</p>
+          )}
+          {erreur && <p className="erreur" role="alert">{erreur}</p>}
+          {creation && <Nouveau moi={moi} machines={[...new Set(projets.map((p) => p.machine).filter(Boolean))]} />}
 
-      <section className="carte">
-        <h2>Mes projets</h2>
-        {projets.length === 0 ? (
-          <p className="aide">Aucun projet pour l’instant. Créez un schéma, ou ouvrez un exemple ci-dessous.</p>
-        ) : (
-          <input type="search" aria-label="Rechercher un projet" placeholder="Rechercher" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
-        )}
-        {projets.length > 0 && visibles.length + recusVisibles.length === 0 && <p className="aide">Aucun projet ne correspond.</p>}
-        <Groupes liste={visibles} moi={moi} membres={membres} enConflit={enConflit} />
-      </section>
+          <section className="carte">
+            <h2>Mes projets</h2>
+            {projets.length === 0 ? (
+              <p className="aide">Aucun projet pour l’instant. Créez un schéma, ou ouvrez un exemple.</p>
+            ) : (
+              <input type="search" aria-label="Rechercher un projet" placeholder="Rechercher" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+            )}
+            {projets.length > 0 && visibles.length + recusVisibles.length === 0 && <p className="aide">Aucun projet ne correspond.</p>}
+            <Groupes liste={visibles} moi={moi} membres={membres} enConflit={enConflit} />
+          </section>
 
-      {recus.length > 0 && (
-        <section className="carte">
-          <h2>Partagés avec moi</h2>
-          <Groupes liste={recusVisibles} moi={moi} membres={membres} enConflit={enConflit} />
-        </section>
-      )}
-
-      <section className="carte">
-        <h2>Exemples</h2>
-        <p className="aide">Chaque exemple s’ouvre comme une copie : vous pouvez le modifier sans risque.</p>
-        {exemples.map((ex) => (
-          <button key={ex.nom} className="discret gauche" onClick={() => void creerProjet(base, moi.id, ex.creer()).then(ouvrirProjet)}>
-            <strong>{ex.nom}</strong>
-            <span className="aide">{ex.description}</span>
-          </button>
-        ))}
-      </section>
-
-      {moi.role === 'admin' && <Inviter />}
-      {moi.role === 'admin' && <Membres moi={moi} />}
-      <section className="carte">
-        <h2>Réglages et aide</h2>
-        <div className="ligne">
-          <button className="discret" onClick={() => ouvrirEcran('reglages')}>Réglages</button>
-          <button className="discret" onClick={() => ouvrirEcran('aide')}>Aide</button>
+          {recus.length > 0 && (
+            <section className="carte">
+              <h2>Partagés avec moi</h2>
+              <Groupes liste={recusVisibles} moi={moi} membres={membres} enConflit={enConflit} />
+            </section>
+          )}
         </div>
-        <p className="aide">Niveau {moi.niveau === 'pro' ? 'Pro' : 'Découverte'}.</p>
-      </section>
-      <p className="aide">Connecté : {moi.email}</p>
-      <button className="discret" onClick={() => void fermerSession()}>Se déconnecter</button>
+
+        <div className="app-colonne">
+          <section className="carte">
+            <h2>Exemples</h2>
+            <p className="aide">Chaque exemple s’ouvre comme une copie : vous pouvez le modifier sans risque.</p>
+            <div className="exemples">
+              {exemples.map((ex) => (
+                <button key={ex.nom} className="discret gauche" onClick={() => void creerProjet(base, moi.id, ex.creer()).then(ouvrirProjet)}>
+                  <strong>{ex.nom}</strong>
+                  <span className="aide">{ex.description}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {moi.role === 'admin' && <Inviter />}
+          {moi.role === 'admin' && <Membres moi={moi} />}
+        </div>
+        <footer className="app-pied">Version du {__VERSION__}</footer>
+      </main>
     </>
   )
 }

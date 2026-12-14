@@ -5,7 +5,7 @@ import { quitterEcran } from '../lib/route.ts'
 const IMAGES: { fichier: string; alt: string; legende: string }[] = [
   { fichier: 'connexion.png', alt: 'Écran de connexion de SchémaLab', legende: 'L’écran de connexion : adresse e-mail et mot de passe.' },
   { fichier: 'accueil.png', alt: 'Accueil de SchémaLab avec les projets et les exemples', legende: 'L’accueil : vos projets, et des exemples pour essayer.' },
-  { fichier: 'editeur.png', alt: 'Un schéma ouvert dans l’éditeur', legende: 'Un schéma ouvert : « + Symbole », « Animer », « Vérifier », « Dépanner ».' },
+  { fichier: 'editeur.png', alt: 'Un schéma ouvert, avec ses boutons de commande', legende: 'Un schéma ouvert : les boutons de commande, puis le dessin (faites-le glisser du doigt).' },
 ]
 
 export default function Guide() {

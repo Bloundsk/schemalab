@@ -2,6 +2,7 @@ import { liveQuery } from 'dexie'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BandeauMiseAJour } from './BandeauMiseAJour.tsx'
 import { Connexion } from './ecrans/Connexion.tsx'
+import { Marque } from './ecrans/EnTete.tsx'
 import { Espace } from './ecrans/Espace.tsx'
 import { Invitation } from './ecrans/Invitation.tsx'
 import { NouveauMotDePasse } from './ecrans/NouveauMotDePasse.tsx'
@@ -49,8 +50,8 @@ export function App() {
   return (
     <>
       <BandeauMiseAJour />
-      <main>
-        <h1>SchémaLab</h1>
+      <main className="acces">
+        <Marque sous={jeton ? 'SchémaLab — créez votre accès' : 'SchémaLab — connectez-vous pour continuer'} />
         {!supabase && <p className="erreur">Version d’essai : le serveur n’est pas encore configuré.</p>}
         {jeton ? <Invitation jeton={jeton} terminer={oublierInvitation} /> : moi === undefined ? <p>Chargement…</p> : <Connexion />}
         <footer className="aide">Version du {__VERSION__}</footer>

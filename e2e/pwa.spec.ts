@@ -7,7 +7,7 @@ test('l’appli s’ouvre sans réseau', async ({ page, context }) => {
   await page.reload()
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'SchémaLab' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Simulateur de schémas électriques et hydrauliques' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible()
 })
 

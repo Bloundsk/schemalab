@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import { appliquerReglages } from './lib/reglages.ts'
 import './style.css'
+import './atelier.css'
 
 appliquerReglages()
 
